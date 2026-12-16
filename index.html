@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Caixa Blindado — Precificação & Lucro Real</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              900: '#10243E',
+              800: '#1E3A5F',
+              700: '#2A4F7E',
+              100: '#E8EEF5',
+              50: '#F4F7FA',
+            },
+            profit: {
+              700: '#15803D',
+              600: '#16A34A',
+              100: '#DCFCE7',
+              50: '#F0FDF4',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      padding-bottom: 88px;
+    }
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1E3A5F;
+      cursor: pointer;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1E3A5F;
+      cursor: pointer;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast / Message Box (Substitui alert) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-max bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 transition-all">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">Ação concluída</span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-800 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold text-brand-900 leading-tight tracking-tight">Caixa Blindado</h1>
+          <p class="text-[11px] font-medium text-slate-500">Precificação & Lucro Real</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">Custos Fixos/Mês</span>
+        <span id="header-fixed-total" class="text-xs font-bold text-brand-800 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100 inline-block mt-0.5">R$ 0,00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-lg mx-auto px-4 pt-4">
+
+    <!-- ==================== TAB 1: CALCULAR ==================== -->
+    <section id="tab-calcular" class="space-y-4 animate-fade">
+
+      <!-- Seletor Rápido de Exemplos -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-semibold text-slate-500">Testar com exemplo pronto:</span>
+          <button onclick="applyPreset('zerar')" class="text-xs font-semibold text-slate-400 hover:text-rose-600 py-1 px-2 rounded-lg">Limpar tudo</button>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="applyPreset('confeitaria')" class="preset-btn shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand-800 hover:text-brand-800 shadow-xs transition active:scale-95">
+            🍰 Confeitaria / Comida
+          </button>
+          <button onclick="applyPreset('servico')" class="preset-btn shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand-800 hover:text-brand-800 shadow-xs transition active:scale-95">
+            🛠️ Prestador de Serviço
+          </button>
+          <button onclick="applyPreset('artesanato')" class="preset-btn shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand-800 hover:text-brand-800 shadow-xs transition active:scale-95">
+            🛍️ Artesanato / Loja
+          </button>
+        </div>
+      </div>
+
+      <!-- PASSO 1: Dados do Produto e Metas -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+          <span class="w-6 h-6 rounded-full bg-brand-800 text-white text-xs font-bold flex items-center justify-center">1</span>
+          <h2 class="text-sm font-bold text-slate-800">Dados do Produto & Meta</h2>
+        </div>
+
+        <div>
+          <label for="prod-name" class="block text-xs font-semibold text-slate-600 mb-1">Nome do Produto ou Serviço</label>
+          <input id="prod-name" type="text" placeholder="Ex: Bolo Vulcão de Chocolate" oninput="updateState()"
+            class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="monthly-goal" class="block text-xs font-semibold text-slate-600 mb-1">Meta Faturamento/Mês</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
+              <input id="monthly-goal" type="number" inputmode="decimal" step="100" min="0" placeholder="5000" oninput="updateState()"
+                class="w-full min-h-[46px] pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Usado p/ ratear custos fixos</p>
+          </div>
+
+          <div>
+            <label for="current-price" class="block text-xs font-semibold text-slate-600 mb-1">Preço que Cobra Hoje</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
+              <input id="current-price" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0,00" oninput="updateState()"
+                class="w-full min-h-[46px] pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Para comparar com o ideal</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="card-fee" class="block text-xs font-semibold text-slate-600 mb-1">Taxa Maquininha/App</label>
+            <div class="relative">
+              <input id="card-fee" type="number" inputmode="decimal" step="0.1" min="0" max="90" placeholder="4.5" oninput="updateState()"
+                class="w-full min-h-[46px] pl-3.5 pr-8 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="tax-fee" class="block text-xs font-semibold text-slate-600 mb-1">Imposto / MEI / Nota</label>
+            <div class="relative">
+              <input id="tax-fee" type="number" inputmode="decimal" step="0.1" min="0" max="90" placeholder="2.0" oninput="updateState()"
+                class="w-full min-h-[46px] pl-3.5 pr-8 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slider Margem Desejada -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-2">
+            <label for="desired-margin" class="text-xs font-semibold text-slate-600">Margem de Lucro Líquida Desejada</label>
+            <div class="flex items-center gap-1 bg-profit-50 border border-profit-100 px-2.5 py-1 rounded-xl">
+              <input id="desired-margin" type="number" inputmode="decimal" min="1" max="85" step="1" oninput="syncMargin('input')"
+                class="w-11 bg-transparent text-right text-sm font-extrabold text-profit-700 outline-none" />
+              <span class="text-xs font-extrabold text-profit-700">%</span>
+            </div>
+          </div>
+          <input id="margin-slider" type="range" min="5" max="75" step="1" oninput="syncMargin('slider')" />
+          <div class="flex justify-between text-[10px] font-medium text-slate-400 mt-1">
+            <span>5% (Giro rápido)</span>
+            <span>25% (Saudável)</span>
+            <span>50%+ (Alto valor)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSO 2: Custos Diretos / Insumos -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-brand-800 text-white text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Custos Diretos (Por Unidade)</h2>
+              <p class="text-[11px] text-slate-400">Ingredientes, embalagem, materiais, frete</p>
+            </div>
+          </div>
+          <span id="direct-cost-badge" class="text-xs font-extrabold text-brand-800 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100">R$ 0,00</span>
+        </div>
+
+        <div id="ingredients-list" class="space-y-2.5">
+          <!-- Itens dinâmicos renderizados via JS -->
+        </div>
+
+        <button type="button" onclick="addIngredient()"
+          class="w-full min-h-[44px] rounded-xl border-2 border-dashed border-slate-300 hover:border-brand-800 text-slate-600 hover:text-brand-800 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.99]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Adicionar Insumo ou Custo Direto
+        </button>
+
+        <!-- Resumo do Rateio de Custo Fixo -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-700">Rateio de Custos Fixos (<span id="fixed-rate-pct">0%</span>)</p>
+            <p class="text-[11px] text-slate-500">Baseado na sua aba <button onclick="switchTab('custos')" class="underline font-semibold text-brand-800">Custos Fixos</button></p>
+          </div>
+          <span id="fixed-cost-per-unit" class="text-xs font-extrabold text-slate-800">R$ 0,00</span>
+        </div>
+      </div>
+
+      <!-- PAINEL DE RESULTADO EM TEMPO REAL -->
+      <div class="space-y-3 pt-1">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-extrabold text-brand-900 uppercase tracking-wide">Resultado da Precificação</h2>
+          <span class="text-[11px] font-medium text-slate-400">Atualizado em tempo real</span>
+        </div>
+
+        <!-- 3 Cartões de Preço -->
+        <div class="grid grid-cols-1 gap-2.5">
+          <!-- Preço Ideal (Destaque Principal) -->
+          <div class="bg-brand-800 text-white rounded-2xl p-4 shadow-md relative overflow-hidden">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider bg-white/15 text-white px-2.5 py-0.5 rounded-full">
+                  ★ Preço Ideal Sugerido
+                </span>
+                <p id="res-ideal-price" class="text-3xl font-extrabold tracking-tight mt-2">R$ 0,00</p>
+                <p class="text-xs text-brand-100 mt-1">Paga todos os custos e garante <strong id="res-ideal-profit-unit" class="text-white">R$ 0,00</strong> de lucro livre por venda.</p>
+              </div>
+              <div class="text-right bg-white/10 rounded-xl px-3 py-2">
+                <span class="block text-[10px] text-brand-100 uppercase font-semibold">Margem</span>
+                <span id="res-ideal-margin-badge" class="text-base font-extrabold text-emerald-300">25%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Preço Mínimo e Preço Premium lado a lado -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Preço Mínimo</span>
+              <p id="res-min-price" class="text-xl font-extrabold text-slate-800 mt-1">R$ 0,00</p>
+              <p class="text-[11px] text-slate-500 mt-1 leading-snug">Empate (0% lucro). Abaixo disso você paga p/ trabalhar.</p>
+            </div>
+
+            <div class="bg-profit-50 rounded-2xl border border-profit-100 p-3.5 shadow-xs">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-profit-700 block">Preço Premium</span>
+              <p id="res-premium-price" class="text-xl font-extrabold text-profit-700 mt-1">R$ 0,00</p>
+              <p class="text-[11px] text-slate-600 mt-1 leading-snug">Com valor agregado (+25% acima do ideal).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnóstico Inteligente Colorido -->
+        <div id="diagnosis-box" class="rounded-2xl p-4 border transition-all">
+          <div class="flex items-start gap-3">
+            <div id="diagnosis-icon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base font-bold">
+              💡
+            </div>
+            <div>
+              <h3 id="diagnosis-title" class="text-sm font-extrabold">Diagnóstico do Preço Atual</h3>
+              <p id="diagnosis-text" class="text-xs mt-1 leading-relaxed">Informe o preço que você cobra hoje para comparar com o preço ideal.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra Visual de Divisão de Cada Real -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Para onde vai cada real do Preço Ideal</h3>
+          </div>
+          <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex">
+            <div id="bar-direct" class="bg-brand-800 h-full transition-all duration-300" style="width: 40%"></div>
+            <div id="bar-fixed-tax" class="bg-amber-400 h-full transition-all duration-300" style="width: 35%"></div>
+            <div id="bar-profit" class="bg-profit-600 h-full transition-all duration-300" style="width: 25%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-800 shrink-0"></span>
+              <span class="text-slate-600">Insumos: <strong id="pct-direct" class="text-slate-900">0%</strong></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+              <span class="text-slate-600">Fixo/Taxas: <strong id="pct-fixed-tax" class="text-slate-900">0%</strong></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-profit-600 shrink-0"></span>
+              <span class="text-slate-600">Lucro: <strong id="pct-profit" class="text-profit-700">0%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Raio-X Comparativo: Preço Atual vs Preço Ideal -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Raio-X: Preço Atual vs. Preço Ideal</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500">
+                  <th class="py-2.5 px-3">Indicador</th>
+                  <th class="py-2.5 px-3 text-right">Hoje</th>
+                  <th class="py-2.5 px-3 text-right text-brand-800">Ideal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                <tr>
+                  <td class="py-2.5 px-3 font-medium text-slate-600">Preço de Venda</td>
+                  <td id="cmp-cur-price" class="py-2.5 px-3 text-right font-bold text-slate-800">R$ 0,00</td>
+                  <td id="cmp-idl-price" class="py-2.5 px-3 text-right font-extrabold text-brand-800">R$ 0,00</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-medium text-slate-600">Lucro Líquido / Unid.</td>
+                  <td id="cmp-cur-profit" class="py-2.5 px-3 text-right font-bold">R$ 0,00</td>
+                  <td id="cmp-idl-profit" class="py-2.5 px-3 text-right font-extrabold text-profit-700">R$ 0,00</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-medium text-slate-600">Margem Real (%)</td>
+                  <td id="cmp-cur-margin" class="py-2.5 px-3 text-right font-bold">0,0%</td>
+                  <td id="cmp-idl-margin" class="py-2.5 px-3 text-right font-extrabold text-profit-700">0,0%</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-medium text-slate-600">Vendas p/ Bater Meta</td>
+                  <td id="cmp-cur-units" class="py-2.5 px-3 text-right font-bold text-slate-800">0 un.</td>
+                  <td id="cmp-idl-units" class="py-2.5 px-3 text-right font-extrabold text-brand-800">0 un.</td>
+                </tr>
+                <tr class="bg-slate-50/70">
+                  <td class="py-2.5 px-3 font-bold text-slate-700">Lucro Total no Mês</td>
+                  <td id="cmp-cur-month-profit" class="py-2.5 px-3 text-right font-bold">R$ 0,00</td>
+                  <td id="cmp-idl-month-profit" class="py-2.5 px-3 text-right font-extrabold text-profit-700">R$ 0,00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Faixas de Negociação Segura -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Negociação & Ofertas Seguras</h3>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+              <span class="block text-[10px] font-semibold text-slate-500">Desconto Máx.</span>
+              <span id="neg-max-disc" class="text-sm font-extrabold text-amber-600 mt-0.5 block">0%</span>
+              <span class="text-[10px] text-slate-400">Sem prejuízo</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+              <span class="block text-[10px] font-semibold text-slate-500">Preço no Pix</span>
+              <span id="neg-pix-price" class="text-sm font-extrabold text-brand-800 mt-0.5 block">R$ 0,00</span>
+              <span class="text-[10px] text-slate-400">-5% à vista</span>
+            </div>
+            <div class="bg-profit-50 rounded-xl p-2.5 border border-profit-100">
+              <span class="block text-[10px] font-semibold text-profit-700">Combo Leve 2</span>
+              <span id="neg-combo-price" class="text-sm font-extrabold text-profit-700 mt-0.5 block">R$ 0,00</span>
+              <span class="text-[10px] text-profit-700/80">2ª unid. -12%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="saveHistory()"
+            class="min-h-[48px] px-4 rounded-xl bg-white border border-slate-300 hover:border-brand-800 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition">
+            <span>💾</span> Salvar no Histórico
+          </button>
+          <button onclick="shareWhatsApp()"
+            class="min-h-[48px] px-4 rounded-xl bg-profit-700 hover:bg-profit-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+            <span>📲</span> Resumo WhatsApp
+          </button>
+        </div>
+
+        <!-- Histórico Salvo -->
+        <div id="history-section" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5 hidden">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Cálculos Salvos</h3>
+            <button onclick="clearHistory()" class="text-[11px] font-semibold text-rose-600 hover:underline">Limpar</button>
+          </div>
+          <div id="history-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CUSTOS FIXOS ==================== -->
+    <section id="tab-custos" class="space-y-4 hidden animate-fade">
+      <div class="bg-brand-800 text-white rounded-2xl p-4 shadow-sm">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-100">Total de Despesas Fixas Mensais</span>
+        <p id="fixed-tab-total" class="text-3xl font-extrabold mt-1">R$ 0,00</p>
+        <p class="text-xs text-brand-100 mt-1.5 leading-relaxed">
+          Esse valor é rateado automaticamente na sua calculadora de preços com base na sua meta de faturamento (<strong id="fixed-tab-goal-ref" class="text-white">R$ 0,00</strong>).
+        </p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3.5">
+        <div class="border-b border-slate-100 pb-2">
+          <h2 class="text-sm font-bold text-slate-800">Seu Salário & Contas do Mês</h2>
+          <p class="text-xs text-slate-500">Preencha quanto custa manter seu trabalho rodando por mês.</p>
+        </div>
+
+        <div id="fixed-inputs-container" class="space-y-3">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 leading-relaxed">
+        <strong>💡 Dica de Ouro:</strong> Nunca deixe seu <strong>Pró-labore (Salário)</strong> zerado. Se você não incluir seu pagamento como custo, você vira funcionário de graça do próprio negócio.
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AGREGAR VALOR ==================== -->
+    <section id="tab-valor" class="space-y-4 hidden animate-fade">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <h2 class="text-base font-extrabold text-brand-900">Como Cobrar Mais Caro Sem Perder Clientes</h2>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+          Quando o cliente acha seu produto "igual ao do concorrente", ele só olha o preço. Use estas <strong>6 alavancas de baixo custo</strong> para justificar o <strong>Preço Premium (<span id="valor-premium-ref" class="font-bold text-profit-700">R$ 0,00</span>)</strong>.
+        </p>
+      </div>
+
+      <div id="value-cards-list" class="space-y-3">
+        <!-- Cards renderizados via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CONSULTOR IA ==================== -->
+    <section id="tab-ia" class="space-y-4 hidden animate-fade">
+      <div class="bg-brand-800 text-white rounded-2xl p-4 shadow-sm space-y-1.5">
+        <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">Consultor Financeiro IA</span>
+        <h2 class="text-base font-extrabold">Análise Inteligente dos Seus Números</h2>
+        <p class="text-xs text-brand-100 leading-relaxed">
+          Puxamos automaticamente os dados que você preencheu. Copie o comando abaixo e cole no <strong>ChatGPT</strong> ou <strong>Gemini</strong> gratuito para receber um plano de lucro personalizado.
+        </p>
+      </div>
+
+      <!-- Resumo dos dados capturados -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Prompt Pronto Personalizado</h3>
+          <span class="text-[11px] font-semibold text-profit-700 bg-profit-50 px-2 py-0.5 rounded-md">Dados atualizados</span>
+        </div>
+
+        <textarea id="ai-prompt-box" readonly rows="11"
+          class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 leading-relaxed focus:outline-none resize-none"></textarea>
+
+        <button onclick="copyAIPrompt()"
+          class="w-full min-h-[50px] rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          <span id="copy-btn-text">Copiar Comando Completo</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer"
+            class="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            Abrir ChatGPT ↗
+          </a>
+          <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+            class="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            Abrir Gemini ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">O que a IA vai te entregar:</h3>
+        <ul class="text-xs text-slate-600 space-y-1.5">
+          <li class="flex items-start gap-2"><span class="text-profit-700 font-bold">✓</span> Diagnóstico sincero se sua margem está segura ou perigosa.</li>
+          <li class="flex items-start gap-2"><span class="text-profit-700 font-bold">✓</span> 3 ideias práticas para aumentar o preço percebido do seu produto.</li>
+          <li class="flex items-start gap-2"><span class="text-profit-700 font-bold">✓</span> 2 sugestões de combos lucrativos para aumentar o ticket médio.</li>
+          <li class="flex items-start gap-2"><span class="text-profit-700 font-bold">✓</span> Script pronto de WhatsApp para responder cliente que pede desconto.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Fixed Navigation Bar (Mobile-First) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.04)]">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-[68px] px-1">
+      <button onclick="switchTab('calcular')" id="nav-calcular"
+        class="nav-item flex flex-col items-center justify-center gap-1 text-brand-800 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-[11px]">Calcular</span>
+      </button>
+
+      <button onclick="switchTab('custos')" id="nav-custos"
+        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span class="text-[11px]">Custos Fixos</span>
+      </button>
+
+      <button onclick="switchTab('valor')" id="nav-valor"
+        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+        </svg>
+        <span class="text-[11px]">Agregar Valor</span>
+      </button>
+
+      <button onclick="switchTab('ia')" id="nav-ia"
+        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+        </svg>
+        <span class="text-[11px]">Consultor IA</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'caixa_blindado_v1';
+    const HISTORY_KEY = 'caixa_blindado_history_v1';
+
+    const FIXED_CATEGORIES = [
+      { id: 'prolabore', label: 'Seu Salário Desejado (Pró-labore)', hint: 'Quanto você precisa tirar p/ viver' },
+      { id: 'aluguel', label: 'Aluguel / Espaço / Condomínio', hint: 'Se trabalha em casa, coloque uma parte' },
+      { id: 'energia', label: 'Energia Elétrica & Água', hint: 'Média mensal das contas' },
+      { id: 'internet', label: 'Internet & Plano de Celular', hint: 'Usados para atender e vender' },
+      { id: 'transporte', label: 'Gás / Combustível / Transporte', hint: 'Deslocamentos e operação mensal' },
+      { id: 'ferramentas', label: 'Sistemas / Apps / MEI Mensal', hint: 'DAS MEI, Canva, aplicativos' },
+      { id: 'marketing', label: 'Divulgação / Tráfego / Embalagem Extra', hint: 'Anúncios, panfletos ou brindes' }
+    ];
+
+    const VALUE_STRATEGIES = [
+      {
+        title: '1. Embalagem & Primeira Impressão',
+        cost: '+ R$ 1,50 a R$ 3,50 por venda',
+        gain: '+ 15% a 30% no preço',
+        before: 'Entregar em sacola plástica comum ou pote simples sem identificação.',
+        after: 'Usar caixa/sacola firme, adesivo com sua marca, fita e um cartãozinho escrito à mão "Feito especialmente para você".'
+      },
+      {
+        title: '2. Nome & Posicionamento Premium',
+        cost: 'R$ 0,00 (Custo zero)',
+        gain: '+ 20% a 40% no preço',
+        before: 'Chamar de "Bolo de Chocolate" ou "Limpeza de Pele Simples".',
+        after: 'Chamar de "Bolo Vulcão Belga Artesanal" ou "Protocolo Revitalizante Express". Nomes específicos tiram você da guerra de preço.'
+      },
+      {
+        title: '3. Kits & Combos Inteligentes',
+        cost: 'Mesmo custo unitário',
+        gain: '+ 35% a 60% no ticket médio',
+        before: 'Vender apenas 1 unidade por pedido e torcer para o cliente voltar.',
+        after: 'Criar o "Combo Família" ou "Pacote Mensal" onde o cliente leva mais pagando um pouco menos na 2ª unidade e você dobra o lucro por entrega.'
+      },
+      {
+        title: '4. Entrega Expressa / Hora Marcada',
+        cost: 'Organização de agenda',
+        gain: '+ 10% a 20% no preço',
+        before: '"Entrego quando der ao longo do dia."',
+        after: 'Garantir janela de horário pontual ou entrega prioritária no mesmo dia — clientes pagam mais por previsibilidade.'
+      },
+      {
+        title: '5. Garantia & Segurança sem Risco',
+        cost: 'Quase zero na prática',
+        gain: '+ 15% na conversão de venda',
+        before: 'Deixar o cliente com medo de comprar e não gostar.',
+        after: 'Oferecer garantia clara ("Se não chegar perfeito, trocamos na hora" ou "Ajuste gratuito em até 7 dias"). Isso elimina objeções na hora.'
+      },
+      {
+        title: '6. Atendimento Consultivo no WhatsApp',
+        cost: 'R$ 0,00 (2 minutos a mais)',
+        gain: 'Evita dar desconto',
+        before: 'Responder seco: "Custa R$ 80,00." (e o cliente sumir).',
+        after: 'Explicar o que está incluso, enviar foto real do resultado e dar 2 opções de escolha (Padrão e Completa).'
+      }
+    ];
+
+    const PRESETS = {
+      confeitaria: {
+        prodName: 'Bolo Vulcão Gourmet (1,2kg)',
+        monthlyGoal: 6000,
+        currentPrice: 48,
+        cardFee: 4.5,
+        taxFee: 1.5,
+        desiredMargin: 30,
+        ingredients: [
+          { name: 'Ingredientes da massa e cobertura', value: 14.50 },
+          { name: 'Embalagem acetato + fita + tag', value: 4.20 },
+          { name: 'Gás / Energia proporcional', value: 1.80 }
+        ],
+        fixed: {
+          prolabore: 2200,
+          aluguel: 300,
+          energia: 220,
+          internet: 110,
+          transporte: 180,
+          ferramentas: 80,
+          marketing: 150
+        }
+      },
+      servico: {
+        prodName: 'Limpeza de Pele Profunda (Sessão)',
+        monthlyGoal: 8000,
+        currentPrice: 110,
+        cardFee: 4.9,
+        taxFee: 2.0,
+        desiredMargin: 35,
+        ingredients: [
+          { name: 'Dermocosméticos e ácidos (dose)', value: 18.00 },
+          { name: 'Descartáveis (luvas, máscara, gaze)', value: 6.50 },
+          { name: 'Mimozinho pós-atendimento (chá/protetor)', value: 2.50 }
+        ],
+        fixed: {
+          prolabore: 3000,
+          aluguel: 950,
+          energia: 180,
+          internet: 120,
+          transporte: 200,
+          ferramentas: 120,
+          marketing: 250
+        }
+      },
+      artesanato: {
+        prodName: 'Kit Vela Aromática + Home Spray',
+        monthlyGoal: 5000,
+        currentPrice: 65,
+        cardFee: 5.0,
+        taxFee: 1.5,
+        desiredMargin: 32,
+        ingredients: [
+          { name: 'Cera vegetal, essência e pavio', value: 13.80 },
+          { name: 'Frascos de vidro + válvula', value: 9.40 },
+          { name: 'Caixa presente + rótulo + papel seda', value: 4.80 }
+        ],
+        fixed: {
+          prolabore: 2000,
+          aluguel: 0,
+          energia: 140,
+          internet: 100,
+          transporte: 150,
+          ferramentas: 90,
+          marketing: 200
+        }
+      },
+      zerar: {
+        prodName: '',
+        monthlyGoal: 5000,
+        currentPrice: 0,
+        cardFee: 4.0,
+        taxFee: 1.5,
+        desiredMargin: 25,
+        ingredients: [
+          { name: 'Material / Insumo principal', value: 0 },
+          { name: 'Embalagem', value: 0 }
+        ],
+        fixed: {
+          prolabore: 2000,
+          aluguel: 0,
+          energia: 150,
+          internet: 100,
+          transporte: 100,
+          ferramentas: 80,
+          marketing: 100
+        }
+      }
+    };
+
+    let state = loadState();
+    let lastMetrics = {};
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(PRESETS.confeitaria));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==================== FORMATTERS ====================
+    function formatBRL(val) {
+      if (!isFinite(val) || isNaN(val)) val = 0;
+      return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showToast(msg, icon = '✓') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabName) {
+      const tabs = ['calcular', 'custos', 'valor', 'ia'];
+      tabs.forEach(t => {
+        const section = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          section.classList.remove('hidden');
+          nav.classList.remove('text-slate-400', 'font-medium');
+          nav.classList.add('text-brand-800', 'font-bold');
+        } else {
+          section.classList.add('hidden');
+          nav.classList.remove('text-brand-800', 'font-bold');
+          nav.classList.add('text-slate-400', 'font-medium');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabName === 'ia') generateAIPrompt();
+    }
+
+    // ==================== RENDER DYNAMIC SECTIONS ====================
+    function renderIngredients() {
+      const container = document.getElementById('ingredients-list');
+      container.innerHTML = '';
+      state.ingredients.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(item.name)}" placeholder="Ex: Embalagem"
+            oninput="updateIngredient(${index}, 'name', this.value)"
+            class="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-brand-800 outline-none" />
+          <div class="relative w-28 shrink-0">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">R$</span>
+            <input type="number" inputmode="decimal" step="0.1" min="0" value="${item.value || ''}" placeholder="0,00"
+              oninput="updateIngredient(${index}, 'value', this.value)"
+              class="w-full min-h-[44px] pl-8 pr-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-800 outline-none text-right" />
+          </div>
+          <button type="button" onclick="removeIngredient(${index})" aria-label="Remover item"
+            class="w-10 h-[44px] shrink-0 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">
+            ✕
+          </button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function renderFixedInputs() {
+      const container = document.getElementById('fixed-inputs-container');
+      container.innerHTML = '';
+      FIXED_CATEGORIES.forEach(cat => {
+        const val = state.fixed[cat.id] || 0;
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between gap-3 py-1 border-b border-slate-100 last:border-0';
+        div.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <label for="fix-${cat.id}" class="block text-xs font-bold text-slate-800 leading-snug">${cat.label}</label>
+            <span class="text-[11px] text-slate-400 block">${cat.hint}</span>
+          </div>
+          <div class="relative w-32 shrink-0">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
+            <input id="fix-${cat.id}" type="number" inputmode="decimal" step="10" min="0" value="${val || ''}" placeholder="0,00"
+              oninput="updateFixed('${cat.id}', this.value)"
+              class="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 outline-none text-right" />
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderValueStrategies() {
+      const container = document.getElementById('value-cards-list');
+      container.innerHTML = '';
+      VALUE_STRATEGIES.forEach(st => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-brand-900">${st.title}</h3>
+            <span class="shrink-0 text-[10px] font-bold bg-profit-50 text-profit-700 border border-profit-100 px-2 py-1 rounded-lg">${st.gain}</span>
+          </div>
+          <p class="text-[11px] font-semibold text-slate-500">Custo extra estimado: <span class="text-slate-800">${st.cost}</span></p>
+          <div class="grid grid-cols-1 gap-2 pt-1 text-xs">
+            <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase text-rose-600 block">❌ Como a maioria faz (Amador)</span>
+              <p class="text-slate-700 mt-0.5">${st.before}</p>
+            </div>
+            <div class="bg-profit-50/70 border border-profit-100 rounded-xl p-2.5">
+              <span class="text-[10px] font-bold uppercase text-profit-700 block">✅ Como você vai fazer (Profissional)</span>
+              <p class="text-slate-800 font-medium mt-0.5">${st.after}</p>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ==================== MUTATIONS ====================
+    function applyPreset(key) {
+      state = JSON.parse(JSON.stringify(PRESETS[key]));
+      syncInputsFromState();
+      renderIngredients();
+      renderFixedInputs();
+      recalculate();
+      saveState();
+      showToast(key === 'zerar' ? 'Campos limpos!' : 'Exemplo carregado!');
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('prod-name').value = state.prodName || '';
+      document.getElementById('monthly-goal').value = state.monthlyGoal || '';
+      document.getElementById('current-price').value = state.currentPrice || '';
+      document.getElementById('card-fee').value = state.cardFee || '';
+      document.getElementById('tax-fee').value = state.taxFee || '';
+      document.getElementById('desired-margin').value = state.desiredMargin || 25;
+      document.getElementById('margin-slider').value = state.desiredMargin || 25;
+    }
+
+    function syncMargin(source) {
+      if (source === 'slider') {
+        const val = parseFloat(document.getElementById('margin-slider').value) || 25;
+        state.desiredMargin = val;
+        document.getElementById('desired-margin').value = val;
+      } else {
+        let val = parseFloat(document.getElementById('desired-margin').value) || 0;
+        if (val > 85) val = 85;
+        state.desiredMargin = val;
+        document.getElementById('margin-slider').value = Math.min(75, Math.max(5, val));
+      }
+      recalculate();
+      saveState();
+    }
+
+    function updateState() {
+      state.prodName = document.getElementById('prod-name').value;
+      state.monthlyGoal = parseFloat(document.getElementById('monthly-goal').value) || 0;
+      state.currentPrice = parseFloat(document.getElementById('current-price').value) || 0;
+      state.cardFee = parseFloat(document.getElementById('card-fee').value) || 0;
+      state.taxFee = parseFloat(document.getElementById('tax-fee').value) || 0;
+      recalculate();
+      saveState();
+    }
+
+    function addIngredient() {
+      state.ingredients.push({ name: '', value: 0 });
+      renderIngredients();
+      recalculate();
+      saveState();
+    }
+
+    function removeIngredient(idx) {
+      if (state.ingredients.length <= 1) {
+        state.ingredients[0] = { name: '', value: 0 };
+      } else {
+        state.ingredients.splice(idx, 1);
+      }
+      renderIngredients();
+      recalculate();
+      saveState();
+    }
+
+    function updateIngredient(idx, field, val) {
+      if (field === 'name') {
+        state.ingredients[idx].name = val;
+      } else {
+        state.ingredients[idx].value = parseFloat(val) || 0;
+      }
+      recalculate();
+      saveState();
+    }
+
+    function updateFixed(id, val) {
+      state.fixed[id] = parseFloat(val) || 0;
+      recalculate();
+      saveState();
+    }
+
+    // ==================== CORE PRICING ENGINE ====================
+    function recalculate() {
+      // 1. Soma custos diretos
+      const directCost = state.ingredients.reduce((acc, item) => acc + (parseFloat(item.value) || 0), 0);
+
+      // 2. Soma custos fixos mensais
+      const totalFixedMonthly = Object.values(state.fixed).reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+
+      // 3. Percentual de rateio do custo fixo sobre o faturamento meta
+      const goal = state.monthlyGoal > 0 ? state.monthlyGoal : 1;
+      const fixedPct = Math.min(60, (totalFixedMonthly / goal) * 100); // trava de segurança em 60%
+
+      // 4. Deduções variáveis (%)
+      const cardPct = Math.max(0, state.cardFee || 0);
+      const taxPct = Math.max(0, state.taxFee || 0);
+      const marginPct = Math.max(0, state.desiredMargin || 0);
+
+      // Markup divisor para Preço Mínimo (Empate: cobre custo direto + fixo% + taxas% + imposto%)
+      const minDeductions = (fixedPct + cardPct + taxPct) / 100;
+      const minDivisor = Math.max(0.10, 1 - minDeductions);
+      const minPrice = directCost / minDivisor;
+
+      // Markup divisor para Preço Ideal (cobre tudo + margem desejada)
+      const idealDeductions = (fixedPct + cardPct + taxPct + marginPct) / 100;
+      const idealDivisor = Math.max(0.08, 1 - idealDeductions);
+      const idealPrice = directCost / idealDivisor;
+
+      // Preço Premium (+25% sobre o Ideal)
+      const premiumPrice = idealPrice * 1.25;
+
+      // Valores unitários no Preço Ideal
+      const fixedCostUnitIdeal = idealPrice * (fixedPct / 100);
+      const varTaxesUnitIdeal = idealPrice * ((cardPct + taxPct) / 100);
+      const idealProfitUnit = idealPrice - directCost - fixedCostUnitIdeal - varTaxesUnitIdeal;
+
+      // Análise do Preço Atual
+      const curPrice = state.currentPrice || 0;
+      const curFixedUnit = curPrice * (fixedPct / 100);
+      const curVarUnit = curPrice * ((cardPct + taxPct) / 100);
+      const curProfitUnit = curPrice - directCost - curFixedUnit - curVarUnit;
+      const curMarginPct = curPrice > 0 ? (curProfitUnit / curPrice) * 100 : 0;
+
+      // Unidades para bater meta e lucro mensal
+      const curUnitsToGoal = curPrice > 0 ? Math.ceil(state.monthlyGoal / curPrice) : 0;
+      const idlUnitsToGoal = idealPrice > 0 ? Math.ceil(state.monthlyGoal / idealPrice) : 0;
+
+      const curMonthlyProfit = curProfitUnit * curUnitsToGoal;
+      const idlMonthlyProfit = idealProfitUnit * idlUnitsToGoal;
+
+      // Negociação segura
+      const maxDiscountPct = idealPrice > 0 ? Math.max(0, ((idealPrice - minPrice) / idealPrice) * 100) : 0;
+      const pixPrice = Math.max(minPrice, idealPrice * 0.95);
+      const combo2Price = idealPrice + Math.max(minPrice, idealPrice * 0.88);
+
+      lastMetrics = {
+        directCost,
+        totalFixedMonthly,
+        fixedPct,
+        minPrice,
+        idealPrice,
+        premiumPrice,
+        idealProfitUnit,
+        curPrice,
+        curProfitUnit,
+        curMarginPct,
+        curUnitsToGoal,
+        idlUnitsToGoal,
+        curMonthlyProfit,
+        idlMonthlyProfit,
+        maxDiscountPct,
+        pixPrice,
+        combo2Price
+      };
+
+      // Atualiza UI
+      document.getElementById('header-fixed-total').textContent = formatBRL(totalFixedMonthly);
+      document.getElementById('fixed-tab-total').textContent = formatBRL(totalFixedMonthly);
+      document.getElementById('fixed-tab-goal-ref').textContent = formatBRL(state.monthlyGoal);
+
+      document.getElementById('direct-cost-badge').textContent = formatBRL(directCost);
+      document.getElementById('fixed-rate-pct').textContent = fixedPct.toFixed(1) + '%';
+      document.getElementById('fixed-cost-per-unit').textContent = formatBRL(fixedCostUnitIdeal);
+
+      document.getElementById('res-ideal-price').textContent = formatBRL(idealPrice);
+      document.getElementById('res-ideal-profit-unit').textContent = formatBRL(idealProfitUnit);
+      document.getElementById('res-ideal-margin-badge').textContent = marginPct.toFixed(0) + '%';
+      document.getElementById('res-min-price').textContent = formatBRL(minPrice);
+      document.getElementById('res-premium-price').textContent = formatBRL(premiumPrice);
+      document.getElementById('valor-premium-ref').textContent = formatBRL(premiumPrice);
+
+      // Barra de divisão
+      const pDirect = idealPrice > 0 ? (directCost / idealPrice) * 100 : 0;
+      const pFixTax = idealPrice > 0 ? ((fixedCostUnitIdeal + varTaxesUnitIdeal) / idealPrice) * 100 : 0;
+      const pProfit = idealPrice > 0 ? Math.max(0, (idealProfitUnit / idealPrice) * 100) : 0;
+
+      document.getElementById('bar-direct').style.width = pDirect.toFixed(1) + '%';
+      document.getElementById('bar-fixed-tax').style.width = pFixTax.toFixed(1) + '%';
+      document.getElementById('bar-profit').style.width = pProfit.toFixed(1) + '%';
+
+      document.getElementById('pct-direct').textContent = pDirect.toFixed(0) + '%';
+      document.getElementById('pct-fixed-tax').textContent = pFixTax.toFixed(0) + '%';
+      document.getElementById('pct-profit').textContent = pProfit.toFixed(0) + '%';
+
+      // Tabela comparativa
+      document.getElementById('cmp-cur-price').textContent = formatBRL(curPrice);
+      document.getElementById('cmp-idl-price').textContent = formatBRL(idealPrice);
+
+      const curProfitEl = document.getElementById('cmp-cur-profit');
+      curProfitEl.textContent = formatBRL(curProfitUnit);
+      curProfitEl.className = `py-2.5 px-3 text-right font-bold ${curProfitUnit < 0 ? 'text-rose-600' : 'text-slate-800'}`;
+      document.getElementById('cmp-idl-profit').textContent = formatBRL(idealProfitUnit);
+
+      const curMarginEl = document.getElementById('cmp-cur-margin');
+      curMarginEl.textContent = curMarginPct.toFixed(1) + '%';
+      curMarginEl.className = `py-2.5 px-3 text-right font-bold ${curMarginPct < 0 ? 'text-rose-600' : curMarginPct < marginPct ? 'text-amber-600' : 'text-profit-700'}`;
+      document.getElementById('cmp-idl-margin').textContent = marginPct.toFixed(1) + '%';
+
+      document.getElementById('cmp-cur-units').textContent = curUnitsToGoal + ' un.';
+      document.getElementById('cmp-idl-units').textContent = idlUnitsToGoal + ' un.';
+
+      const curMonthEl = document.getElementById('cmp-cur-month-profit');
+      curMonthEl.textContent = formatBRL(curMonthlyProfit);
+      curMonthEl.className = `py-2.5 px-3 text-right font-bold ${curMonthlyProfit < 0 ? 'text-rose-600' : 'text-slate-800'}`;
+      document.getElementById('cmp-idl-month-profit').textContent = formatBRL(idlMonthlyProfit);
+
+      // Negociação
+      document.getElementById('neg-max-disc').textContent = maxDiscountPct.toFixed(0) + '%';
+      document.getElementById('neg-pix-price').textContent = formatBRL(pixPrice);
+      document.getElementById('neg-combo-price').textContent = formatBRL(combo2Price);
+
+      // Diagnóstico Inteligente
+      updateDiagnosis(curPrice, minPrice, idealPrice, curProfitUnit, curMarginPct, marginPct);
+    }
+
+    function updateDiagnosis(curPrice, minPrice, idealPrice, curProfitUnit, curMarginPct, targetMargin) {
+      const box = document.getElementById('diagnosis-box');
+      const icon = document.getElementById('diagnosis-icon');
+      const title = document.getElementById('diagnosis-title');
+      const text = document.getElementById('diagnosis-text');
+
+      if (curPrice <= 0) {
+        box.className = 'rounded-2xl p-4 border bg-slate-50 border-slate-200 text-slate-700';
+        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-slate-200/70';
+        icon.textContent = '💡';
+        title.textContent = 'Digite o preço que você cobra hoje';
+        text.textContent = `Para cobrir todos os seus custos e ter ${targetMargin}% de lucro líquido, o preço sugerido é ${formatBRL(idealPrice)}.`;
+        return;
+      }
+
+      if (curPrice < minPrice || curProfitUnit < 0) {
+        const loss = Math.abs(curProfitUnit);
+        box.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-950';
+        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-rose-200/70';
+        icon.textContent = '🚨';
+        title.textContent = 'Alerta Vermelho: Você está no prejuízo!';
+        text.textContent = `A ${formatBRL(curPrice)}, você perde ${formatBRL(loss)} a cada venda quando conta taxas e custos fixos. Suba urgente para pelo menos ${formatBRL(minPrice)} (empate) ou ${formatBRL(idealPrice)} (lucro real).`;
+      } else if (curMarginPct < targetMargin - 2) {
+        const diff = idealPrice - curPrice;
+        box.className = 'rounded-2xl p-4 border bg-amber-50 border-amber-200 text-amber-950';
+        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-amber-200/70';
+        icon.textContent = '⚠️';
+        title.textContent = 'Atenção: Margem abaixo da sua meta';
+        text.textContent = `Você não está perdendo dinheiro, mas sua margem real hoje é de ${curMarginPct.toFixed(1)}% (abaixo dos ${targetMargin}% desejados). Ajustar ${formatBRL(diff)} no preço já protege seu caixa.`;
+      } else {
+        box.className = 'rounded-2xl p-4 border bg-profit-50 border-profit-100 text-emerald-950';
+        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-emerald-200/70';
+        icon.textContent = '✅';
+        title.textContent = 'Caixa Blindado: Preço Saudável!';
+        text.textContent = `Seu preço atual de ${formatBRL(curPrice)} paga todos os custos e gera ${formatBRL(curProfitUnit)} livre por venda (${curMarginPct.toFixed(1)}% de margem). Use a aba "Agregar Valor" se quiser buscar o Preço Premium.`;
+      }
+    }
+
+    // ==================== HISTORY & SHARE ====================
+    function saveHistory() {
+      const name = (state.prodName || 'Produto sem nome').trim();
+      const entry = {
+        id: Date.now(),
+        name,
+        idealPrice: lastMetrics.idealPrice,
+        minPrice: lastMetrics.minPrice,
+        profitUnit: lastMetrics.idealProfitUnit,
+        date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+      };
+      let hist = [];
+      try {
+        hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      } catch (e) {}
+      hist.unshift(entry);
+      hist = hist.slice(0, 8);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+      renderHistory();
+      showToast('Cálculo salvo no histórico!');
+    }
+
+    function renderHistory() {
+      let hist = [];
+      try {
+        hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      } catch (e) {}
+      const sec = document.getElementById('history-section');
+      const list = document.getElementById('history-list');
+      if (!hist.length) {
+        sec.classList.add('hidden');
+        return;
+      }
+      sec.classList.remove('hidden');
+      list.innerHTML = hist.map(h => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+          <div class="min-w-0 pr-2">
+            <p class="font-bold text-slate-800 truncate">${escapeHtml(h.name)}</p>
+            <p class="text-[11px] text-slate-400">Salvo em ${h.date} • Lucro: ${formatBRL(h.profitUnit)}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="block text-[10px] text-slate-400">Ideal</span>
+            <span class="font-extrabold text-brand-800">${formatBRL(h.idealPrice)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+      showToast('Histórico limpo!');
+    }
+
+    function shareWhatsApp() {
+      const name = (state.prodName || 'Meu Produto/Serviço').trim();
+      const msg = [
+        `🔒 *CAIXA BLINDADO — Resumo de Precificação*`,
+        `📦 *Item:* ${name}`,
+        ``,
+        `• Custo Direto: ${formatBRL(lastMetrics.directCost)}`,
+        `• Preço Mínimo (Empate): ${formatBRL(lastMetrics.minPrice)}`,
+        `• *Preço Ideal Sugerido:* ${formatBRL(lastMetrics.idealPrice)}`,
+        `• Preço Premium: ${formatBRL(lastMetrics.premiumPrice)}`,
+        `• Lucro Líquido por Venda: ${formatBRL(lastMetrics.idealProfitUnit)} (${state.desiredMargin}%)`,
+        `• Meta Mensal: ${lastMetrics.idlUnitsToGoal} vendas = ${formatBRL(lastMetrics.idlMonthlyProfit)} de lucro livre`
+      ].join('\n');
+
+      const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    // ==================== AI PROMPT GENERATOR ====================
+    function generateAIPrompt() {
+      const name = (state.prodName || 'Produto/Serviço não informado').trim();
+      const ingList = state.ingredients
+        .filter(i => i.name || i.value > 0)
+        .map(i => `  - ${i.name || 'Insumo'}: ${formatBRL(i.value)}`)
+        .join('\n') || '  - Nenhum insumo detalhado';
+
+      const prompt = `Atue como um Consultor Financeiro e Estrategista de Vendas especializado em pequenos negócios e autônomos no Brasil.
+
+Analise os números reais do meu produto/serviço abaixo:
+- Produto/Serviço: ${name}
+- Meta de faturamento mensal: ${formatBRL(state.monthlyGoal)}
+- Total de custos fixos mensais (incluindo meu salário/pró-labore): ${formatBRL(lastMetrics.totalFixedMonthly)} (${lastMetrics.fixedPct.toFixed(1)}% de rateio)
+- Taxa de maquininha/app: ${state.cardFee}% | Imposto/MEI: ${state.taxFee}%
+- Custos diretos por unidade (${formatBRL(lastMetrics.directCost)}):
+${ingList}
+
+Resultados calculados:
+- Preço que cobro hoje: ${formatBRL(state.currentPrice)} (Margem real atual: ${lastMetrics.curMarginPct.toFixed(1)}%)
+- Preço Mínimo para não ter prejuízo: ${formatBRL(lastMetrics.minPrice)}
+- Preço Ideal para atingir ${state.desiredMargin}% de lucro líquido: ${formatBRL(lastMetrics.idealPrice)} (Lucro de ${formatBRL(lastMetrics.idealProfitUnit)} por unidade)
+- Preço Premium sugerido: ${formatBRL(lastMetrics.premiumPrice)}
+
+Com base exatamente nesses números, me entregue em linguagem simples e direta:
+1. Um diagnóstico sincero sobre a saúde financeira desse preço.
+2. 3 ideias práticas e baratas para agregar valor ao meu produto e conseguir cobrar o Preço Premium (${formatBRL(lastMetrics.premiumPrice)}) sem depender de desconto.
+3. 2 sugestões de combos ou kits lucrativos usando esse item para aumentar meu ticket médio.
+4. Um script curto e educado de WhatsApp para eu responder quando um cliente pedir desconto, defendendo meu valor sem perder a venda.`;
+
+      document.getElementById('ai-prompt-box').value = prompt;
+    }
+
+    function copyAIPrompt() {
+      generateAIPrompt();
+      const textarea = document.getElementById('ai-prompt-box');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        const btnText = document.getElementById('copy-btn-text');
+        btnText.textContent = 'Copiado! Agora cole na IA';
+        showToast('Comando copiado com sucesso!');
+        setTimeout(() => {
+          btnText.textContent = 'Copiar Comando Completo';
+        }, 2500);
+      } catch (err) {
+        showToast('Selecione o texto acima e copie', '⚠️');
+      }
+    }
+
+    // ==================== INIT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputsFromState();
+      renderIngredients();
+      renderFixedInputs();
+      renderValueStrategies();
+      recalculate();
+      renderHistory();
+      generateAIPrompt();
+    });
+  </script>
+</body>
+</html>
