@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%231E3A5F%27 stroke-width=%272.2%27%3E%3Crect x=%275%27 y=%2711%27 width=%2714%27 height=%279%27 rx=%272%27 fill=%27%231E3A5F%27 stroke=%27none%27/%3E%3Cpath d=%27M8 11V7a4 4 0 0 1 8 0v4%27/%3E%3C/svg%3E" />
   <title>Caixa Blindado — Precificação & Lucro Real</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -93,19 +94,22 @@
     .animate-fade {
       animation: fadeIn 0.22s ease-out;
     }
+    table th, table td { white-space: nowrap; }
+    details summary { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
   </style>
 </head>
 <body class="antialiased selection:bg-brand-100 selection:text-brand-900">
 
   <!-- Toast / Message Box (Substitui alert) -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-max bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 transition-all">
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-max bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 transition-all">
     <span id="toast-icon">✓</span>
     <span id="toast-msg">Ação concluída</span>
   </div>
 
   <!-- Top Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-brand-800 text-white flex items-center justify-center shadow-sm">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -118,33 +122,53 @@
         </div>
       </div>
       <div class="text-right">
-        <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">Custos Fixos/Mês</span>
-        <span id="header-fixed-total" class="text-xs font-bold text-brand-800 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100 inline-block mt-0.5">R$ 0,00</span>
+        <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 block">Custos Fixos/Mês</span>
+        <button type="button" onclick="switchTab('custos')" title="Editar custos fixos" class="text-xs font-bold text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg border border-brand-100 inline-block mt-0.5"><span id="header-fixed-total">R$ 0,00</span></button>
       </div>
     </div>
   </header>
 
   <!-- Main Content Container -->
-  <main class="max-w-lg mx-auto px-4 pt-4">
+  <main class="max-w-5xl mx-auto px-4 pt-4 pb-4">
 
     <!-- ==================== TAB 1: CALCULAR ==================== -->
-    <section id="tab-calcular" class="space-y-4 animate-fade">
+    <section id="tab-calcular" class="space-y-4 animate-fade lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 lg:items-start">
+
+      <!-- Introdução (primeiro uso) -->
+      <div id="intro-card" class="hidden lg:col-span-2 bg-brand-800 text-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold">Descubra o preço certo sem trabalhar de graça</h2>
+            <p class="text-xs text-brand-100 mt-1 leading-relaxed">Para quem vende produto ou serviço e quer saber quanto cobrar para pagar todos os custos e ainda lucrar de verdade.</p>
+          </div>
+          <button type="button" onclick="dismissIntro()" aria-label="Fechar introdução" class="shrink-0 w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 font-bold">✕</button>
+        </div>
+        <ol class="grid sm:grid-cols-3 gap-2 text-xs">
+          <li class="bg-white/10 rounded-xl p-3"><strong class="block text-sm">1. Custos fixos</strong>Preencha salário, aluguel e contas do mês na aba Custos Fixos.</li>
+          <li class="bg-white/10 rounded-xl p-3"><strong class="block text-sm">2. Seu produto</strong>Informe meta, preço atual e custos de cada unidade.</li>
+          <li class="bg-white/10 rounded-xl p-3"><strong class="block text-sm">3. Resultado</strong>Veja preço mínimo, ideal e premium com a margem real.</li>
+        </ol>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="loadExampleFromIntro()" class="min-h-[42px] px-4 rounded-xl bg-white text-brand-900 text-xs font-extrabold">Carregar um exemplo</button>
+          <button type="button" onclick="dismissIntro(); switchTab('custos')" class="min-h-[42px] px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">Começar pelos custos fixos</button>
+        </div>
+      </div>
 
       <!-- Seletor Rápido de Exemplos -->
-      <div>
+      <div class="lg:col-span-2">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-semibold text-slate-500">Testar com exemplo pronto:</span>
-          <button onclick="applyPreset('zerar')" class="text-xs font-semibold text-slate-400 hover:text-rose-600 py-1 px-2 rounded-lg">Limpar tudo</button>
+          <button onclick="applyPreset('zerar')" class="text-xs font-semibold text-slate-500 hover:text-rose-600 py-1 px-2 rounded-lg">Limpar tudo</button>
         </div>
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div class="flex flex-wrap gap-2 pb-1">
           <button onclick="applyPreset('confeitaria')" class="preset-btn shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand-800 hover:text-brand-800 shadow-xs transition active:scale-95">
-            🍰 Confeitaria / Comida
+            Confeitaria / Comida
           </button>
           <button onclick="applyPreset('servico')" class="preset-btn shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand-800 hover:text-brand-800 shadow-xs transition active:scale-95">
-            🛠️ Prestador de Serviço
+            Prestador de Serviço
           </button>
           <button onclick="applyPreset('artesanato')" class="preset-btn shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-brand-800 hover:text-brand-800 shadow-xs transition active:scale-95">
-            🛍️ Artesanato / Loja
+            Artesanato / Loja
           </button>
         </div>
       </div>
@@ -166,21 +190,21 @@
           <div>
             <label for="monthly-goal" class="block text-xs font-semibold text-slate-600 mb-1">Meta Faturamento/Mês</label>
             <div class="relative">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
-              <input id="monthly-goal" type="number" inputmode="decimal" step="100" min="0" placeholder="5000" oninput="updateState()"
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
+              <input id="monthly-goal" type="number" inputmode="decimal" step="100" min="0" placeholder="Ex: 10000" oninput="updateState()"
                 class="w-full min-h-[46px] pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
             </div>
-            <p class="text-[10px] text-slate-400 mt-1">Usado p/ ratear custos fixos</p>
+            <p class="text-[11px] text-slate-500 mt-1">Faturamento bruto que você quer vender no mês. Serve para dividir os custos fixos entre as vendas.</p>
           </div>
 
           <div>
             <label for="current-price" class="block text-xs font-semibold text-slate-600 mb-1">Preço que Cobra Hoje</label>
             <div class="relative">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
               <input id="current-price" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0,00" oninput="updateState()"
                 class="w-full min-h-[46px] pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
             </div>
-            <p class="text-[10px] text-slate-400 mt-1">Para comparar com o ideal</p>
+            <p class="text-[11px] text-slate-500 mt-1">Quanto você cobra hoje. Se ainda não vende, pode deixar vazio.</p>
           </div>
         </div>
 
@@ -188,20 +212,25 @@
           <div>
             <label for="card-fee" class="block text-xs font-semibold text-slate-600 mb-1">Taxa Maquininha/App</label>
             <div class="relative">
-              <input id="card-fee" type="number" inputmode="decimal" step="0.1" min="0" max="90" placeholder="4.5" oninput="updateState()"
+              <input id="card-fee" type="number" inputmode="decimal" step="0.1" min="0" max="50" placeholder="Ex: 4,5" oninput="updateState()"
                 class="w-full min-h-[46px] pl-3.5 pr-8 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
             </div>
           </div>
 
           <div>
             <label for="tax-fee" class="block text-xs font-semibold text-slate-600 mb-1">Imposto / MEI / Nota</label>
             <div class="relative">
-              <input id="tax-fee" type="number" inputmode="decimal" step="0.1" min="0" max="90" placeholder="2.0" oninput="updateState()"
+              <input id="tax-fee" type="number" inputmode="decimal" step="0.1" min="0" max="50" placeholder="Ex: 2,0" oninput="updateState()"
                 class="w-full min-h-[46px] pl-3.5 pr-8 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 outline-none transition" />
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
             </div>
           </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-2 text-[11px] text-slate-500 leading-relaxed">
+          <p><strong class="text-slate-700">Taxa maquininha/app:</strong> percentual que a maquininha, marketplace ou aplicativo desconta de cada venda. Se só vende no Pix/dinheiro, deixe 0.</p>
+          <p><strong class="text-slate-700">Imposto:</strong> MEI costuma pagar DAS fixo mensal (coloque em Custos Fixos e deixe aqui 0 para não contar duas vezes). No Simples Nacional, use a alíquota aproximada do seu anexo; na dúvida, pergunte ao contador.</p>
         </div>
 
         <!-- Slider Margem Desejada -->
@@ -209,17 +238,18 @@
           <div class="flex items-center justify-between mb-2">
             <label for="desired-margin" class="text-xs font-semibold text-slate-600">Margem de Lucro Líquida Desejada</label>
             <div class="flex items-center gap-1 bg-profit-50 border border-profit-100 px-2.5 py-1 rounded-xl">
-              <input id="desired-margin" type="number" inputmode="decimal" min="1" max="85" step="1" oninput="syncMargin('input')"
+              <input id="desired-margin" type="number" inputmode="decimal" min="1" max="80" step="1" oninput="syncMargin('input')"
                 class="w-11 bg-transparent text-right text-sm font-extrabold text-profit-700 outline-none" />
               <span class="text-xs font-extrabold text-profit-700">%</span>
             </div>
           </div>
-          <input id="margin-slider" type="range" min="5" max="75" step="1" oninput="syncMargin('slider')" />
-          <div class="flex justify-between text-[10px] font-medium text-slate-400 mt-1">
-            <span>5% (Giro rápido)</span>
-            <span>25% (Saudável)</span>
-            <span>50%+ (Alto valor)</span>
+          <input id="margin-slider" type="range" min="1" max="80" step="1" oninput="syncMargin('slider')" />
+          <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1">
+            <span>5% (giro rápido)</span>
+            <span>25% (saudável p/ muitos negócios)</span>
+            <span>50%+ (alto valor)</span>
           </div>
+          <p class="text-[11px] text-slate-500 mt-1">É o lucro líquido que sobra de cada venda depois de todos os custos e do seu salário. Comece com 20% a 30% se não souber.</p>
         </div>
       </div>
 
@@ -230,7 +260,7 @@
             <span class="w-6 h-6 rounded-full bg-brand-800 text-white text-xs font-bold flex items-center justify-center">2</span>
             <div>
               <h2 class="text-sm font-bold text-slate-800">Custos Diretos (Por Unidade)</h2>
-              <p class="text-[11px] text-slate-400">Ingredientes, embalagem, materiais, frete</p>
+              <p class="text-[11px] text-slate-500">Ingredientes, embalagem, materiais, frete</p>
             </div>
           </div>
           <span id="direct-cost-badge" class="text-xs font-extrabold text-brand-800 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100">R$ 0,00</span>
@@ -259,14 +289,23 @@
       </div>
 
       <!-- PAINEL DE RESULTADO EM TEMPO REAL -->
-      <div class="space-y-3 pt-1">
+      <div class="space-y-3 pt-1 lg:col-span-2">
         <div class="flex items-center justify-between px-1">
           <h2 class="text-sm font-extrabold text-brand-900 uppercase tracking-wide">Resultado da Precificação</h2>
-          <span class="text-[11px] font-medium text-slate-400">Atualizado em tempo real</span>
+          <span class="text-[11px] font-medium text-slate-500">Atualizado em tempo real</span>
         </div>
 
+        <div id="results-guidance" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center space-y-2">
+          <h3 class="text-sm font-extrabold text-brand-900">Falta pouco para ver seu preço</h3>
+          <p id="results-guidance-text" class="text-xs text-slate-600 leading-relaxed">Preencha a meta de faturamento e pelo menos um custo direto maior que zero. O resultado aparece aqui automaticamente.</p>
+          <button type="button" onclick="switchTab('custos')" class="min-h-[42px] px-4 rounded-xl bg-brand-800 text-white text-xs font-bold">Preencher custos fixos</button>
+        </div>
+
+        <div id="results-body" class="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+        <div id="scenario-alert" class="hidden lg:col-span-2 rounded-2xl p-4 border text-xs leading-relaxed"></div>
+
         <!-- 3 Cartões de Preço -->
-        <div class="grid grid-cols-1 gap-2.5">
+        <div class="grid grid-cols-1 gap-2.5 lg:col-span-2">
           <!-- Preço Ideal (Destaque Principal) -->
           <div class="bg-brand-800 text-white rounded-2xl p-4 shadow-md relative overflow-hidden">
             <div class="flex items-start justify-between">
@@ -275,10 +314,10 @@
                   ★ Preço Ideal Sugerido
                 </span>
                 <p id="res-ideal-price" class="text-3xl font-extrabold tracking-tight mt-2">R$ 0,00</p>
-                <p class="text-xs text-brand-100 mt-1">Paga todos os custos e garante <strong id="res-ideal-profit-unit" class="text-white">R$ 0,00</strong> de lucro livre por venda.</p>
+                <p class="text-xs text-brand-100 mt-1">Paga todos os custos e garante <strong id="res-ideal-profit-unit" class="text-white">R$ 0,00</strong> de lucro líquido por venda.</p>
               </div>
               <div class="text-right bg-white/10 rounded-xl px-3 py-2">
-                <span class="block text-[10px] text-brand-100 uppercase font-semibold">Margem</span>
+                <span class="block text-[11px] text-brand-100 uppercase font-semibold">Margem</span>
                 <span id="res-ideal-margin-badge" class="text-base font-extrabold text-emerald-300">25%</span>
               </div>
             </div>
@@ -287,21 +326,21 @@
           <!-- Preço Mínimo e Preço Premium lado a lado -->
           <div class="grid grid-cols-2 gap-2.5">
             <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Preço Mínimo</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Preço Mínimo</span>
               <p id="res-min-price" class="text-xl font-extrabold text-slate-800 mt-1">R$ 0,00</p>
-              <p class="text-[11px] text-slate-500 mt-1 leading-snug">Empate (0% lucro). Abaixo disso você paga p/ trabalhar.</p>
+              <p class="text-[11px] text-slate-500 mt-1 leading-snug">Empate (0% de lucro), e só empata se você bater a meta de faturamento. Abaixo disso, paga para trabalhar.</p>
             </div>
 
             <div class="bg-profit-50 rounded-2xl border border-profit-100 p-3.5 shadow-xs">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-profit-700 block">Preço Premium</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-profit-700 block">Preço Premium</span>
               <p id="res-premium-price" class="text-xl font-extrabold text-profit-700 mt-1">R$ 0,00</p>
-              <p class="text-[11px] text-slate-600 mt-1 leading-snug">Com valor agregado (+25% acima do ideal).</p>
+              <p class="text-[11px] text-slate-600 mt-1 leading-snug">Sugestão com valor agregado: ideal + 25%. Não é garantia de que o mercado aceite.</p>
             </div>
           </div>
         </div>
 
-        <!-- Diagnóstico Inteligente Colorido -->
-        <div id="diagnosis-box" class="rounded-2xl p-4 border transition-all">
+        <!-- Diagnóstico -->
+        <div id="diagnosis-box" class="rounded-2xl p-4 border transition-all lg:col-span-2">
           <div class="flex items-start gap-3">
             <div id="diagnosis-icon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base font-bold">
               💡
@@ -314,7 +353,7 @@
         </div>
 
         <!-- Barra Visual de Divisão de Cada Real -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div id="composition-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Para onde vai cada real do Preço Ideal</h3>
           </div>
@@ -340,9 +379,9 @@
         </div>
 
         <!-- Raio-X Comparativo: Preço Atual vs Preço Ideal -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div id="comparison-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Raio-X: Preço Atual vs. Preço Ideal</h3>
-          <div class="overflow-hidden rounded-xl border border-slate-200/80">
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500">
@@ -383,52 +422,88 @@
         </div>
 
         <!-- Faixas de Negociação Segura -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div id="negotiation-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
           <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Negociação & Ofertas Seguras</h3>
-          <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-center">
             <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-              <span class="block text-[10px] font-semibold text-slate-500">Desconto Máx.</span>
-              <span id="neg-max-disc" class="text-sm font-extrabold text-amber-600 mt-0.5 block">0%</span>
-              <span class="text-[10px] text-slate-400">Sem prejuízo</span>
+              <span class="block text-[11px] font-semibold text-slate-500">Desconto máx. sobre o preço ideal</span>
+              <span id="neg-max-disc" class="text-sm font-extrabold text-amber-600 mt-0.5 block">0,0%</span>
+              <span class="text-[11px] text-slate-500">Até o preço mínimo, sem prejuízo</span>
             </div>
             <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-              <span class="block text-[10px] font-semibold text-slate-500">Preço no Pix</span>
-              <span id="neg-pix-price" class="text-sm font-extrabold text-brand-800 mt-0.5 block">R$ 0,00</span>
-              <span class="text-[10px] text-slate-400">-5% à vista</span>
+              <span class="block text-[11px] font-semibold text-slate-500">Desconto máx. sobre seu preço atual</span>
+              <span id="neg-max-disc-current" class="text-sm font-extrabold text-amber-600 mt-0.5 block">—</span>
+              <span class="text-[11px] text-slate-500">Só aparece se hoje você cobra acima do mínimo</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+              <label for="pix-discount" class="block text-[11px] font-semibold text-slate-500">Desconto no Pix (%)</label>
+              <input id="pix-discount" type="number" inputmode="decimal" min="0" max="80" step="0.5" oninput="updateNegotiation()" class="w-20 mx-auto mt-1 min-h-[36px] px-2 rounded-lg bg-white border border-slate-200 text-sm font-extrabold text-brand-800 text-center outline-none focus:border-brand-800" />
+              <span id="neg-pix-price" class="text-sm font-extrabold text-brand-800 mt-1 block">R$ 0,00</span>
+              <span class="text-[11px] text-slate-500">Nunca abaixo do preço mínimo</span>
             </div>
             <div class="bg-profit-50 rounded-xl p-2.5 border border-profit-100">
-              <span class="block text-[10px] font-semibold text-profit-700">Combo Leve 2</span>
-              <span id="neg-combo-price" class="text-sm font-extrabold text-profit-700 mt-0.5 block">R$ 0,00</span>
-              <span class="text-[10px] text-profit-700/80">2ª unid. -12%</span>
+              <label for="combo-discount" class="block text-[11px] font-semibold text-profit-700">Combo: desconto na 2ª unidade (%)</label>
+              <input id="combo-discount" type="number" inputmode="decimal" min="0" max="80" step="0.5" oninput="updateNegotiation()" class="w-20 mx-auto mt-1 min-h-[36px] px-2 rounded-lg bg-white border border-profit-100 text-sm font-extrabold text-profit-700 text-center outline-none focus:border-profit-700" />
+              <span id="neg-combo-price" class="text-sm font-extrabold text-profit-700 mt-1 block">R$ 0,00</span>
+              <span class="text-[11px] text-profit-700/80">Preço das 2 unidades juntas</span>
             </div>
           </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Os percentuais de Pix e combo são sugestões editáveis. Ajuste para a sua realidade; a ferramenta trava os preços no mínimo para você não vender no prejuízo sem perceber.</p>
         </div>
 
         <!-- Botões de Ação -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button onclick="saveHistory()"
+        <div id="result-actions" class="grid grid-cols-2 gap-2.5 pt-1 lg:col-span-2">
+          <button id="save-history-btn" onclick="saveHistory()"
             class="min-h-[48px] px-4 rounded-xl bg-white border border-slate-300 hover:border-brand-800 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition">
-            <span>💾</span> Salvar no Histórico
+            Salvar no Histórico
           </button>
-          <button onclick="shareWhatsApp()"
+          <button id="share-whatsapp-btn" onclick="shareWhatsApp()"
             class="min-h-[48px] px-4 rounded-xl bg-profit-700 hover:bg-profit-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
-            <span>📲</span> Resumo WhatsApp
+            Resumo WhatsApp
           </button>
         </div>
+
+        </div><!-- /results-body -->
 
         <!-- Histórico Salvo -->
         <div id="history-section" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5 hidden">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Cálculos Salvos</h3>
-            <button onclick="clearHistory()" class="text-[11px] font-semibold text-rose-600 hover:underline">Limpar</button>
+            <div class="flex items-center gap-3">
+              <button onclick="exportHistoryCSV()" class="text-[11px] font-semibold text-brand-800 hover:underline">Exportar CSV</button>
+              <button onclick="clearHistory()" class="text-[11px] font-semibold text-rose-600 hover:underline">Limpar</button>
+            </div>
           </div>
           <div id="history-list" class="space-y-2"></div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Toque em <strong>Restaurar</strong> para voltar a um cálculo salvo. Os dados ficam salvos apenas neste navegador/aparelho: trocar de celular ou limpar o cache apaga tudo. Exporte o CSV para ter uma cópia de segurança.</p>
+        </div>
+
+        <!-- FAQ / Como funciona -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2 lg:col-span-2">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Como funciona a conta</h3>
+          <details class="border border-slate-200 rounded-xl p-3">
+            <summary class="text-xs font-bold text-slate-800">Como o preço ideal é calculado?</summary>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">A ferramenta soma seus custos fixos do mês e divide pela meta de faturamento. Se os fixos são R$ 3.000 e a meta é R$ 10.000, eles consomem 30% de cada venda. Depois ela monta o preço para caber, dentro dele: custo direto + custos fixos + taxas + imposto + a margem de lucro que você pediu. Por isso a margem mostrada é sempre a margem real entregue.</p>
+          </details>
+          <details class="border border-slate-200 rounded-xl p-3">
+            <summary class="text-xs font-bold text-slate-800">Por que o preço ideal ficou tão alto?</summary>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">Quase sempre porque os custos fixos pesam muito em relação à meta. Exemplo: fixos de R$ 3.240 com meta de R$ 6.000 consomem 54% de tudo que você vende, antes de insumo, taxa e lucro. Os caminhos são vender mais (meta maior), cortar custo fixo ou aceitar uma margem menor por enquanto.</p>
+          </details>
+          <details class="border border-slate-200 rounded-xl p-3">
+            <summary class="text-xs font-bold text-slate-800">Pró-labore e margem são a mesma coisa?</summary>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">Não. Pró-labore é o seu salário pelo trabalho, e entra nos custos fixos. Margem é o lucro que sobra para o negócio depois de pagar tudo, inclusive você. Se deixar o pró-labore zerado, a margem mostrada está pagando seu salário disfarçado.</p>
+          </details>
+          <details class="border border-slate-200 rounded-xl p-3">
+            <summary class="text-xs font-bold text-slate-800">Meus dados ficam onde?</summary>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">Somente neste navegador, neste aparelho. Não há conta nem nuvem nesta versão: trocar de celular, usar outro navegador ou limpar o cache apaga os dados. Use <strong>Exportar CSV</strong> no histórico para guardar uma cópia. Dúvidas? Fale com o suporte pelo e-mail da sua compra.</p>
+          </details>
+          <p class="text-[11px] text-slate-500">Os valores mensais da comparação assumem, para simplificar, que todo o faturamento vem deste produto.</p>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 2: CUSTOS FIXOS ==================== -->
-    <section id="tab-custos" class="space-y-4 hidden animate-fade">
+    <section id="tab-custos" class="space-y-4 hidden animate-fade max-w-3xl mx-auto w-full">
       <div class="bg-brand-800 text-white rounded-2xl p-4 shadow-sm">
         <span class="text-[11px] font-bold uppercase tracking-wider text-brand-100">Total de Despesas Fixas Mensais</span>
         <p id="fixed-tab-total" class="text-3xl font-extrabold mt-1">R$ 0,00</p>
@@ -446,35 +521,43 @@
         <div id="fixed-inputs-container" class="space-y-3">
           <!-- Renderizado via JS -->
         </div>
+        <button type="button" onclick="addCustomFixed()" class="w-full min-h-[44px] rounded-xl border-2 border-dashed border-slate-300 hover:border-brand-800 text-slate-600 hover:text-brand-800 text-xs font-bold transition">+ Adicionar custo fixo personalizado</button>
+        <p class="text-[11px] text-slate-500">Salvo automaticamente neste aparelho. Não precisa apertar botão de salvar.</p>
       </div>
 
-      <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 leading-relaxed">
-        <strong>💡 Dica de Ouro:</strong> Nunca deixe seu <strong>Pró-labore (Salário)</strong> zerado. Se você não incluir seu pagamento como custo, você vira funcionário de graça do próprio negócio.
+      <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 leading-relaxed space-y-2">
+        <p><strong>Dica de ouro:</strong> nunca deixe seu <strong>pró-labore (salário)</strong> zerado. Sem ele, você vira funcionário de graça do próprio negócio — e a margem mostrada não é lucro de verdade.</p>
+        <p><strong>Cuidado para não contar duas vezes:</strong> embalagem que já está no custo direto de cada unidade não entra aqui de novo. DAS do MEI é valor fixo mensal: coloque em "Sistemas / Apps / MEI Mensal" e deixe o campo de imposto da calculadora em 0.</p>
+        <p><strong>Pró-labore ≠ margem:</strong> pró-labore paga seu trabalho; margem é o que sobra para o negócio depois de pagar tudo, inclusive você.</p>
       </div>
     </section>
 
     <!-- ==================== TAB 3: AGREGAR VALOR ==================== -->
-    <section id="tab-valor" class="space-y-4 hidden animate-fade">
+    <section id="tab-valor" class="space-y-4 hidden animate-fade max-w-5xl mx-auto w-full">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <h2 class="text-base font-extrabold text-brand-900">Como Cobrar Mais Caro Sem Perder Clientes</h2>
         <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-          Quando o cliente acha seu produto "igual ao do concorrente", ele só olha o preço. Use estas <strong>6 alavancas de baixo custo</strong> para justificar o <strong>Preço Premium (<span id="valor-premium-ref" class="font-bold text-profit-700">R$ 0,00</span>)</strong>.
+          Quando o cliente acha seu produto "igual ao do concorrente", ele só olha o preço. Use estas <strong>6 alavancas de baixo custo</strong> para ajudar a justificar um preço maior, como o <strong>Preço Premium sugerido (<span id="valor-premium-ref" class="font-bold text-profit-700">R$ 0,00</span>)</strong>. Os ganhos citados são possibilidades, não garantia: o resultado depende do seu mercado e da execução. Marque as que você vai aplicar.
         </p>
       </div>
 
-      <div id="value-cards-list" class="space-y-3">
+      <div id="value-cards-list" class="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         <!-- Cards renderizados via JS -->
       </div>
     </section>
 
-    <!-- ==================== TAB 4: CONSULTOR IA ==================== -->
-    <section id="tab-ia" class="space-y-4 hidden animate-fade">
+    <!-- ==================== TAB 4: PROMPT PARA IA ==================== -->
+    <section id="tab-ia" class="space-y-4 hidden animate-fade max-w-3xl mx-auto w-full">
       <div class="bg-brand-800 text-white rounded-2xl p-4 shadow-sm space-y-1.5">
-        <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">Consultor Financeiro IA</span>
-        <h2 class="text-base font-extrabold">Análise Inteligente dos Seus Números</h2>
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">Prompt para IA</span>
+        <h2 class="text-base font-extrabold">Gere um prompt com os seus números</h2>
         <p class="text-xs text-brand-100 leading-relaxed">
-          Puxamos automaticamente os dados que você preencheu. Copie o comando abaixo e cole no <strong>ChatGPT</strong> ou <strong>Gemini</strong> gratuito para receber um plano de lucro personalizado.
+          Esta aba <strong>não é uma IA dentro da ferramenta</strong>. Ela monta um texto pronto com os dados que você preencheu; você copia e cola no <strong>ChatGPT</strong> ou <strong>Gemini</strong> para receber sugestões. É preciso ter conta nesses serviços.
         </p>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 leading-relaxed">
+        <strong>Privacidade:</strong> ao colar o prompt no ChatGPT ou Gemini, os números do seu negócio serão enviados para esse serviço externo e ficam sujeitos às regras dele. Só cole se estiver de acordo.
       </div>
 
       <!-- Resumo dos dados capturados -->
@@ -492,7 +575,7 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
           </svg>
-          <span id="copy-btn-text">Copiar Comando Completo</span>
+          <span id="copy-btn-text">Copiar Prompt Completo</span>
         </button>
 
         <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -508,7 +591,7 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
-        <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">O que a IA vai te entregar:</h3>
+        <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">O que o prompt pede para a IA entregar:</h3>
         <ul class="text-xs text-slate-600 space-y-1.5">
           <li class="flex items-start gap-2"><span class="text-profit-700 font-bold">✓</span> Diagnóstico sincero se sua margem está segura ou perigosa.</li>
           <li class="flex items-start gap-2"><span class="text-profit-700 font-bold">✓</span> 3 ideias práticas para aumentar o preço percebido do seu produto.</li>
@@ -520,9 +603,24 @@
 
   </main>
 
+  <!-- Modal de confirmação -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-5 space-y-4 animate-fade">
+      <div>
+        <h2 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirmar</h2>
+        <p id="confirm-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button id="confirm-cancel" type="button" class="flex-1 min-h-[46px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold">Cancelar</button>
+        <button id="confirm-extra" type="button" class="hidden flex-1 min-h-[46px] px-4 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 text-sm font-bold"></button>
+        <button id="confirm-ok" type="button" class="flex-1 min-h-[46px] px-4 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-sm font-bold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Bottom Fixed Navigation Bar (Mobile-First) -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.04)]">
-    <div class="max-w-lg mx-auto grid grid-cols-4 h-[68px] px-1">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 h-[68px] px-1">
       <button onclick="switchTab('calcular')" id="nav-calcular"
         class="nav-item flex flex-col items-center justify-center gap-1 text-brand-800 font-bold transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -532,7 +630,7 @@
       </button>
 
       <button onclick="switchTab('custos')" id="nav-custos"
-        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
         </svg>
@@ -540,7 +638,7 @@
       </button>
 
       <button onclick="switchTab('valor')" id="nav-valor"
-        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
         </svg>
@@ -548,11 +646,11 @@
       </button>
 
       <button onclick="switchTab('ia')" id="nav-ia"
-        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        class="nav-item flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
         </svg>
-        <span class="text-[11px]">Consultor IA</span>
+        <span class="text-[11px]">Prompt p/ IA</span>
       </button>
     </div>
   </nav>
@@ -561,6 +659,8 @@
     // ==================== STATE & STORAGE ====================
     const STORAGE_KEY = 'caixa_blindado_v1';
     const HISTORY_KEY = 'caixa_blindado_history_v1';
+    const INTRO_KEY = 'caixa_blindado_intro_dismissed_v1';
+    const TAB_KEY = 'caixa_blindado_last_tab_v1';
 
     const FIXED_CATEGORIES = [
       { id: 'prolabore', label: 'Seu Salário Desejado (Pró-labore)', hint: 'Quanto você precisa tirar p/ viver' },
@@ -576,42 +676,42 @@
       {
         title: '1. Embalagem & Primeira Impressão',
         cost: '+ R$ 1,50 a R$ 3,50 por venda',
-        gain: '+ 15% a 30% no preço',
+        gain: 'Pode ajudar a sustentar preço maior',
         before: 'Entregar em sacola plástica comum ou pote simples sem identificação.',
         after: 'Usar caixa/sacola firme, adesivo com sua marca, fita e um cartãozinho escrito à mão "Feito especialmente para você".'
       },
       {
         title: '2. Nome & Posicionamento Premium',
         cost: 'R$ 0,00 (Custo zero)',
-        gain: '+ 20% a 40% no preço',
+        gain: 'Pode tirar você da guerra de preço',
         before: 'Chamar de "Bolo de Chocolate" ou "Limpeza de Pele Simples".',
         after: 'Chamar de "Bolo Vulcão Belga Artesanal" ou "Protocolo Revitalizante Express". Nomes específicos tiram você da guerra de preço.'
       },
       {
         title: '3. Kits & Combos Inteligentes',
         cost: 'Mesmo custo unitário',
-        gain: '+ 35% a 60% no ticket médio',
+        gain: 'Pode aumentar o valor por pedido',
         before: 'Vender apenas 1 unidade por pedido e torcer para o cliente voltar.',
         after: 'Criar o "Combo Família" ou "Pacote Mensal" onde o cliente leva mais pagando um pouco menos na 2ª unidade e você dobra o lucro por entrega.'
       },
       {
         title: '4. Entrega Expressa / Hora Marcada',
         cost: 'Organização de agenda',
-        gain: '+ 10% a 20% no preço',
+        gain: 'Clientes valorizam previsibilidade',
         before: '"Entrego quando der ao longo do dia."',
         after: 'Garantir janela de horário pontual ou entrega prioritária no mesmo dia — clientes pagam mais por previsibilidade.'
       },
       {
         title: '5. Garantia & Segurança sem Risco',
         cost: 'Quase zero na prática',
-        gain: '+ 15% na conversão de venda',
+        gain: 'Pode reduzir o medo de comprar',
         before: 'Deixar o cliente com medo de comprar e não gostar.',
         after: 'Oferecer garantia clara ("Se não chegar perfeito, trocamos na hora" ou "Ajuste gratuito em até 7 dias"). Isso elimina objeções na hora.'
       },
       {
         title: '6. Atendimento Consultivo no WhatsApp',
         cost: 'R$ 0,00 (2 minutos a mais)',
-        gain: 'Evita dar desconto',
+        gain: 'Ajuda a defender seu preço',
         before: 'Responder seco: "Custa R$ 80,00." (e o cliente sumir).',
         after: 'Explicar o que está incluso, enviar foto real do resultado e dar 2 opções de escolha (Padrão e Completa).'
       }
@@ -620,7 +720,7 @@
     const PRESETS = {
       confeitaria: {
         prodName: 'Bolo Vulcão Gourmet (1,2kg)',
-        monthlyGoal: 6000,
+        monthlyGoal: 12000,
         currentPrice: 48,
         cardFee: 4.5,
         taxFee: 1.5,
@@ -642,7 +742,7 @@
       },
       servico: {
         prodName: 'Limpeza de Pele Profunda (Sessão)',
-        monthlyGoal: 8000,
+        monthlyGoal: 15000,
         currentPrice: 110,
         cardFee: 4.9,
         taxFee: 2.0,
@@ -664,7 +764,7 @@
       },
       artesanato: {
         prodName: 'Kit Vela Aromática + Home Spray',
-        monthlyGoal: 5000,
+        monthlyGoal: 10000,
         currentPrice: 65,
         cardFee: 5.0,
         taxFee: 1.5,
@@ -686,36 +786,78 @@
       },
       zerar: {
         prodName: '',
-        monthlyGoal: 5000,
+        monthlyGoal: 0,
         currentPrice: 0,
-        cardFee: 4.0,
-        taxFee: 1.5,
+        cardFee: 0,
+        taxFee: 0,
         desiredMargin: 25,
+        pixDiscount: 5,
+        comboDiscount: 12,
         ingredients: [
-          { name: 'Material / Insumo principal', value: 0 },
-          { name: 'Embalagem', value: 0 }
+          { name: '', value: 0 },
+          { name: '', value: 0 }
         ],
         fixed: {
-          prolabore: 2000,
+          prolabore: 0,
           aluguel: 0,
-          energia: 150,
-          internet: 100,
-          transporte: 100,
-          ferramentas: 80,
-          marketing: 100
-        }
+          energia: 0,
+          internet: 0,
+          transporte: 0,
+          ferramentas: 0,
+          marketing: 0
+        },
+        customFixedCategories: [],
+        valueChecks: {}
       }
     };
 
+    let isFirstRun = false;
     let state = loadState();
     let lastMetrics = {};
+
+    function clampNum(val, min, max, fallback = 0) {
+      const n = parseFloat(String(val).replace(',', '.'));
+      if (!isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function emptyState() {
+      return JSON.parse(JSON.stringify(PRESETS.zerar));
+    }
+
+    function normalizeState(raw) {
+      const base = emptyState();
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      const out = { ...base, ...src };
+      out.prodName = typeof src.prodName === 'string' ? src.prodName : '';
+      out.monthlyGoal = clampNum(src.monthlyGoal, 0, 10000000, 0);
+      out.currentPrice = clampNum(src.currentPrice, 0, 1000000, 0);
+      out.cardFee = clampNum(src.cardFee, 0, 50, 0);
+      out.taxFee = clampNum(src.taxFee, 0, 50, 0);
+      out.desiredMargin = clampNum(src.desiredMargin, 1, 80, 25);
+      out.pixDiscount = clampNum(src.pixDiscount, 0, 80, 5);
+      out.comboDiscount = clampNum(src.comboDiscount, 0, 80, 12);
+      out.ingredients = Array.isArray(src.ingredients) && src.ingredients.length
+        ? src.ingredients.map(i => ({ name: typeof i?.name === 'string' ? i.name : '', value: clampNum(i?.value, 0, 1000000, 0) }))
+        : base.ingredients;
+      out.fixed = { ...base.fixed };
+      if (src.fixed && typeof src.fixed === 'object') {
+        Object.keys(src.fixed).forEach(k => { out.fixed[k] = clampNum(src.fixed[k], 0, 1000000, 0); });
+      }
+      out.customFixedCategories = Array.isArray(src.customFixedCategories)
+        ? src.customFixedCategories.filter(c => c && c.id).map(c => ({ id: String(c.id), label: typeof c.label === 'string' ? c.label : 'Custo personalizado', hint: 'Custo fixo personalizado' }))
+        : [];
+      out.valueChecks = (src.valueChecks && typeof src.valueChecks === 'object') ? src.valueChecks : {};
+      return out;
+    }
 
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
+        if (saved) return normalizeState(JSON.parse(saved));
       } catch (e) {}
-      return JSON.parse(JSON.stringify(PRESETS.confeitaria));
+      isFirstRun = true;
+      return emptyState();
     }
 
     function saveState() {
@@ -724,10 +866,72 @@
       } catch (e) {}
     }
 
+    function hasMeaningfulData(st = state) {
+      if ((st.prodName || '').trim()) return true;
+      if (st.monthlyGoal > 0 || st.currentPrice > 0) return true;
+      if ((st.ingredients || []).some(i => (i.value || 0) > 0 || (i.name || '').trim())) return true;
+      if (Object.values(st.fixed || {}).some(v => (parseFloat(v) || 0) > 0)) return true;
+      if ((st.customFixedCategories || []).length) return true;
+      return false;
+    }
+
+    // Modal de confirmação (substitui window.confirm)
+    let _confirmCb = null;
+    let _extraCb = null;
+    function showConfirm({ title = 'Confirmar', message = '', confirmText = 'Confirmar', cancelText = 'Cancelar', extraText = '', onConfirm = null, onExtra = null, danger = false }) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const ok = document.getElementById('confirm-ok');
+      const cancel = document.getElementById('confirm-cancel');
+      const extra = document.getElementById('confirm-extra');
+      ok.textContent = confirmText;
+      cancel.textContent = cancelText;
+      ok.className = 'flex-1 min-h-[46px] px-4 rounded-xl text-white text-sm font-bold ' + (danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-800 hover:bg-brand-900');
+      if (extraText) { extra.textContent = extraText; extra.classList.remove('hidden'); }
+      else extra.classList.add('hidden');
+      _confirmCb = onConfirm;
+      _extraCb = onExtra;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeConfirm() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      _confirmCb = null;
+      _extraCb = null;
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => { const cb = _confirmCb; closeConfirm(); if (cb) cb(); });
+      document.getElementById('confirm-extra').addEventListener('click', () => { const cb = _extraCb; closeConfirm(); if (cb) cb(); });
+      document.getElementById('confirm-modal').addEventListener('click', (e) => { if (e.target.id === 'confirm-modal') closeConfirm(); });
+    });
+
+    function dismissIntro() {
+      try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+      const card = document.getElementById('intro-card');
+      if (card) card.classList.add('hidden');
+    }
+    function loadExampleFromIntro() {
+      dismissIntro();
+      doApplyPreset('confeitaria');
+    }
+    function maybeShowIntro() {
+      let dismissed = false;
+      try { dismissed = localStorage.getItem(INTRO_KEY) === '1'; } catch (e) {}
+      if (isFirstRun && !dismissed) document.getElementById('intro-card').classList.remove('hidden');
+    }
+
     // ==================== FORMATTERS ====================
     function formatBRL(val) {
-      if (!isFinite(val) || isNaN(val)) val = 0;
+      if (val === null || val === undefined || !isFinite(val) || isNaN(val)) return '—';
       return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    function formatPct(val, digits = 1) {
+      if (val === null || val === undefined || !isFinite(val) || isNaN(val)) return '—';
+      return val.toFixed(digits).replace('.', ',') + '%';
     }
 
     function showToast(msg, icon = '✓') {
@@ -749,14 +953,15 @@
         const nav = document.getElementById(`nav-${t}`);
         if (t === tabName) {
           section.classList.remove('hidden');
-          nav.classList.remove('text-slate-400', 'font-medium');
+          nav.classList.remove('text-slate-500', 'font-medium');
           nav.classList.add('text-brand-800', 'font-bold');
         } else {
           section.classList.add('hidden');
           nav.classList.remove('text-brand-800', 'font-bold');
-          nav.classList.add('text-slate-400', 'font-medium');
+          nav.classList.add('text-slate-500', 'font-medium');
         }
       });
+      try { localStorage.setItem(TAB_KEY, tabName); } catch (e) {}
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (tabName === 'ia') generateAIPrompt();
     }
@@ -773,13 +978,13 @@
             oninput="updateIngredient(${index}, 'name', this.value)"
             class="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-brand-800 outline-none" />
           <div class="relative w-28 shrink-0">
-            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">R$</span>
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500">R$</span>
             <input type="number" inputmode="decimal" step="0.1" min="0" value="${item.value || ''}" placeholder="0,00"
               oninput="updateIngredient(${index}, 'value', this.value)"
               class="w-full min-h-[44px] pl-8 pr-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-800 outline-none text-right" />
           </div>
           <button type="button" onclick="removeIngredient(${index})" aria-label="Remover item"
-            class="w-10 h-[44px] shrink-0 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">
+            class="w-10 h-[44px] shrink-0 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition">
             ✕
           </button>
         `;
@@ -787,54 +992,103 @@
       });
     }
 
+    function allFixedCategories() {
+      return [...FIXED_CATEGORIES, ...(state.customFixedCategories || [])];
+    }
+
     function renderFixedInputs() {
       const container = document.getElementById('fixed-inputs-container');
       container.innerHTML = '';
-      FIXED_CATEGORIES.forEach(cat => {
+      allFixedCategories().forEach(cat => {
         const val = state.fixed[cat.id] || 0;
+        const isCustom = (state.customFixedCategories || []).some(c => c.id === cat.id);
         const div = document.createElement('div');
         div.className = 'flex items-center justify-between gap-3 py-1 border-b border-slate-100 last:border-0';
+        const labelHtml = isCustom
+          ? `<input type="text" value="${escapeHtml(cat.label)}" placeholder="Nome do custo" oninput="renameCustomFixed('${cat.id}', this.value)" class="w-full min-h-[36px] px-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-brand-800" />
+             <span class="text-[11px] text-slate-500 block mt-0.5">Custo personalizado</span>`
+          : `<label for="fix-${cat.id}" class="block text-xs font-bold text-slate-800 leading-snug">${cat.label}</label>
+             <span class="text-[11px] text-slate-500 block">${cat.hint}</span>`;
         div.innerHTML = `
-          <div class="min-w-0 flex-1">
-            <label for="fix-${cat.id}" class="block text-xs font-bold text-slate-800 leading-snug">${cat.label}</label>
-            <span class="text-[11px] text-slate-400 block">${cat.hint}</span>
-          </div>
+          <div class="min-w-0 flex-1">${labelHtml}</div>
           <div class="relative w-32 shrink-0">
-            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
             <input id="fix-${cat.id}" type="number" inputmode="decimal" step="10" min="0" value="${val || ''}" placeholder="0,00"
               oninput="updateFixed('${cat.id}', this.value)"
               class="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:border-brand-800 outline-none text-right" />
           </div>
+          ${isCustom ? `<button type="button" onclick="deleteCustomFixed('${cat.id}')" aria-label="Excluir custo personalizado" class="w-10 h-[44px] shrink-0 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition">✕</button>` : ''}
         `;
         container.appendChild(div);
       });
     }
 
+    function addCustomFixed() {
+      const id = 'custom_' + Date.now();
+      state.customFixedCategories = state.customFixedCategories || [];
+      state.customFixedCategories.push({ id, label: '', hint: 'Custo fixo personalizado' });
+      state.fixed[id] = 0;
+      renderFixedInputs();
+      recalculate();
+      saveState();
+      const el = document.querySelector(`#fixed-inputs-container input[type="text"]:last-of-type`);
+      const inputs = document.querySelectorAll('#fixed-inputs-container input[type="text"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }
+    function renameCustomFixed(id, label) {
+      const cat = (state.customFixedCategories || []).find(c => c.id === id);
+      if (cat) { cat.label = label; saveState(); }
+    }
+    function deleteCustomFixed(id) {
+      const doDelete = () => {
+        state.customFixedCategories = (state.customFixedCategories || []).filter(c => c.id !== id);
+        delete state.fixed[id];
+        renderFixedInputs();
+        recalculate();
+        saveState();
+        showToast('Custo personalizado excluído.');
+      };
+      if ((state.fixed[id] || 0) > 0) {
+        showConfirm({ title: 'Excluir custo personalizado?', message: 'Esse custo tem valor preenchido e sairá do cálculo. Deseja excluir mesmo assim?', confirmText: 'Excluir', danger: true, onConfirm: doDelete });
+      } else doDelete();
+    }
+
     function renderValueStrategies() {
       const container = document.getElementById('value-cards-list');
       container.innerHTML = '';
-      VALUE_STRATEGIES.forEach(st => {
+      VALUE_STRATEGIES.forEach((st, idx) => {
         const card = document.createElement('div');
         card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5';
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <h3 class="text-sm font-extrabold text-brand-900">${st.title}</h3>
-            <span class="shrink-0 text-[10px] font-bold bg-profit-50 text-profit-700 border border-profit-100 px-2 py-1 rounded-lg">${st.gain}</span>
+            <span class="shrink-0 text-[11px] font-bold bg-profit-50 text-profit-700 border border-profit-100 px-2 py-1 rounded-lg">${st.gain}</span>
           </div>
           <p class="text-[11px] font-semibold text-slate-500">Custo extra estimado: <span class="text-slate-800">${st.cost}</span></p>
+          <label class="flex items-center gap-2 text-xs font-bold text-brand-800 bg-brand-50 border border-brand-100 rounded-xl px-3 py-2.5 cursor-pointer">
+            <input type="checkbox" ${state.valueChecks && state.valueChecks[idx] ? 'checked' : ''} onchange="toggleValueStrategy(${idx}, this.checked)" class="w-4 h-4 accent-emerald-700" />
+            Vou aplicar esta alavanca
+          </label>
           <div class="grid grid-cols-1 gap-2 pt-1 text-xs">
             <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-2.5">
-              <span class="text-[10px] font-bold uppercase text-rose-600 block">❌ Como a maioria faz (Amador)</span>
+              <span class="text-[11px] font-bold uppercase text-rose-600 block">Como a maioria faz</span>
               <p class="text-slate-700 mt-0.5">${st.before}</p>
             </div>
             <div class="bg-profit-50/70 border border-profit-100 rounded-xl p-2.5">
-              <span class="text-[10px] font-bold uppercase text-profit-700 block">✅ Como você vai fazer (Profissional)</span>
+              <span class="text-[11px] font-bold uppercase text-profit-700 block">Como você pode fazer</span>
               <p class="text-slate-800 font-medium mt-0.5">${st.after}</p>
             </div>
           </div>
         `;
         container.appendChild(card);
       });
+    }
+
+    function toggleValueStrategy(idx, checked) {
+      state.valueChecks = state.valueChecks || {};
+      state.valueChecks[idx] = !!checked;
+      saveState();
+      showToast(checked ? 'Marcado: você vai aplicar.' : 'Desmarcado.');
     }
 
     function escapeHtml(text) {
@@ -846,14 +1100,40 @@
     }
 
     // ==================== MUTATIONS ====================
-    function applyPreset(key) {
-      state = JSON.parse(JSON.stringify(PRESETS[key]));
+    function doApplyPreset(key) {
+      const keepChecks = state.valueChecks || {};
+      state = normalizeState(JSON.parse(JSON.stringify(PRESETS[key])));
+      state.valueChecks = keepChecks;
       syncInputsFromState();
       renderIngredients();
       renderFixedInputs();
+      renderValueStrategies();
       recalculate();
       saveState();
-      showToast(key === 'zerar' ? 'Campos limpos!' : 'Exemplo carregado!');
+      showToast(key === 'zerar' ? 'Tudo limpo. Histórico mantido.' : 'Exemplo carregado!');
+    }
+
+    function applyPreset(key) {
+      if (key === 'zerar') {
+        if (!hasMeaningfulData()) { doApplyPreset('zerar'); return; }
+        showConfirm({
+          title: 'Limpar tudo?',
+          message: 'Isso apaga o produto, os insumos, a meta e os custos fixos preenchidos. Seu histórico de cálculos salvos será mantido.',
+          confirmText: 'Limpar tudo', danger: true,
+          onConfirm: () => doApplyPreset('zerar')
+        });
+        return;
+      }
+      if (hasMeaningfulData()) {
+        showConfirm({
+          title: 'Carregar exemplo?',
+          message: 'O exemplo vai substituir o produto, os insumos, a meta e os custos fixos que você já preencheu. Salve no histórico antes se quiser guardar o cálculo atual.',
+          confirmText: 'Substituir pelos dados do exemplo',
+          onConfirm: () => doApplyPreset(key)
+        });
+        return;
+      }
+      doApplyPreset(key);
     }
 
     function syncInputsFromState() {
@@ -864,29 +1144,50 @@
       document.getElementById('tax-fee').value = state.taxFee || '';
       document.getElementById('desired-margin').value = state.desiredMargin || 25;
       document.getElementById('margin-slider').value = state.desiredMargin || 25;
+      document.getElementById('pix-discount').value = state.pixDiscount ?? 5;
+      document.getElementById('combo-discount').value = state.comboDiscount ?? 12;
     }
 
     function syncMargin(source) {
+      const input = document.getElementById('desired-margin');
+      const slider = document.getElementById('margin-slider');
       if (source === 'slider') {
-        const val = parseFloat(document.getElementById('margin-slider').value) || 25;
-        state.desiredMargin = val;
-        document.getElementById('desired-margin').value = val;
+        state.desiredMargin = clampNum(slider.value, 1, 80, 25);
+        input.value = state.desiredMargin;
       } else {
-        let val = parseFloat(document.getElementById('desired-margin').value) || 0;
-        if (val > 85) val = 85;
-        state.desiredMargin = val;
-        document.getElementById('margin-slider').value = Math.min(75, Math.max(5, val));
+        if (input.value === '') { state.desiredMargin = 1; slider.value = 1; recalculate(); saveState(); return; }
+        state.desiredMargin = clampNum(input.value, 1, 80, 25);
+        if (parseFloat(input.value) !== state.desiredMargin) input.value = state.desiredMargin;
+        slider.value = state.desiredMargin;
       }
       recalculate();
       saveState();
     }
 
+    function updateNegotiation() {
+      const pix = document.getElementById('pix-discount');
+      const combo = document.getElementById('combo-discount');
+      state.pixDiscount = clampNum(pix.value, 0, 80, 5);
+      state.comboDiscount = clampNum(combo.value, 0, 80, 12);
+      if (pix.value !== '' && parseFloat(pix.value) !== state.pixDiscount) pix.value = state.pixDiscount;
+      if (combo.value !== '' && parseFloat(combo.value) !== state.comboDiscount) combo.value = state.comboDiscount;
+      recalculate();
+      saveState();
+    }
+
     function updateState() {
+      const goalEl = document.getElementById('monthly-goal');
+      const priceEl = document.getElementById('current-price');
+      const cardEl = document.getElementById('card-fee');
+      const taxEl = document.getElementById('tax-fee');
       state.prodName = document.getElementById('prod-name').value;
-      state.monthlyGoal = parseFloat(document.getElementById('monthly-goal').value) || 0;
-      state.currentPrice = parseFloat(document.getElementById('current-price').value) || 0;
-      state.cardFee = parseFloat(document.getElementById('card-fee').value) || 0;
-      state.taxFee = parseFloat(document.getElementById('tax-fee').value) || 0;
+      state.monthlyGoal = clampNum(goalEl.value, 0, 10000000, 0);
+      state.currentPrice = clampNum(priceEl.value, 0, 1000000, 0);
+      state.cardFee = clampNum(cardEl.value, 0, 50, 0);
+      state.taxFee = clampNum(taxEl.value, 0, 50, 0);
+      [[goalEl, state.monthlyGoal], [priceEl, state.currentPrice], [cardEl, state.cardFee], [taxEl, state.taxFee]].forEach(([el, v]) => {
+        if (el.value !== '' && parseFloat(el.value) !== v) el.value = v;
+      });
       recalculate();
       saveState();
     }
@@ -899,307 +1200,453 @@
     }
 
     function removeIngredient(idx) {
-      if (state.ingredients.length <= 1) {
-        state.ingredients[0] = { name: '', value: 0 };
-      } else {
-        state.ingredients.splice(idx, 1);
-      }
-      renderIngredients();
-      recalculate();
-      saveState();
+      const doRemove = () => {
+        if (state.ingredients.length <= 1) state.ingredients[0] = { name: '', value: 0 };
+        else state.ingredients.splice(idx, 1);
+        renderIngredients();
+        recalculate();
+        saveState();
+      };
+      const item = state.ingredients[idx];
+      if (item && (item.value || 0) > 0) {
+        showConfirm({
+          title: 'Remover insumo?',
+          message: `Remover "${item.name || 'insumo'}" (${formatBRL(item.value)}) do cálculo?`,
+          confirmText: 'Remover', danger: true, onConfirm: doRemove
+        });
+      } else doRemove();
     }
 
     function updateIngredient(idx, field, val) {
       if (field === 'name') {
         state.ingredients[idx].name = val;
       } else {
-        state.ingredients[idx].value = parseFloat(val) || 0;
+        state.ingredients[idx].value = clampNum(val, 0, 1000000, 0);
       }
       recalculate();
       saveState();
     }
 
     function updateFixed(id, val) {
-      state.fixed[id] = parseFloat(val) || 0;
+      state.fixed[id] = clampNum(val, 0, 1000000, 0);
       recalculate();
       saveState();
     }
 
     // ==================== CORE PRICING ENGINE ====================
-    function recalculate() {
-      // 1. Soma custos diretos
-      const directCost = state.ingredients.reduce((acc, item) => acc + (parseFloat(item.value) || 0), 0);
+    // Função pura (testável): sem tetos escondidos. A margem entregue é
+    // sempre igual à margem desejada quando existe preço ideal.
+    function calculatePricing(input) {
+      const directCost = Math.max(0, input.directCost || 0);
+      const totalFixedMonthly = Math.max(0, input.totalFixedMonthly || 0);
+      const monthlyGoal = Math.max(0, input.monthlyGoal || 0);
+      const curPrice = Math.max(0, input.currentPrice || 0);
+      const cardPct = Math.min(50, Math.max(0, input.cardFee || 0));
+      const taxPct = Math.min(50, Math.max(0, input.taxFee || 0));
+      const marginPct = Math.min(80, Math.max(0, input.desiredMargin || 0));
+      const pixDiscount = Math.min(80, Math.max(0, input.pixDiscount ?? 5));
+      const comboDiscount = Math.min(80, Math.max(0, input.comboDiscount ?? 12));
 
-      // 2. Soma custos fixos mensais
-      const totalFixedMonthly = Object.values(state.fixed).reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+      const empty = directCost <= 0 || monthlyGoal <= 0;
+      const fixedPct = monthlyGoal > 0 ? (totalFixedMonthly / monthlyGoal) * 100 : null;
+      const minDeductionsPct = fixedPct === null ? null : fixedPct + cardPct + taxPct;
+      const idealDeductionsPct = minDeductionsPct === null ? null : minDeductionsPct + marginPct;
 
-      // 3. Percentual de rateio do custo fixo sobre o faturamento meta
-      const goal = state.monthlyGoal > 0 ? state.monthlyGoal : 1;
-      const fixedPct = Math.min(60, (totalFixedMonthly / goal) * 100); // trava de segurança em 60%
+      const minPrice = (!empty && minDeductionsPct < 100) ? directCost / (1 - minDeductionsPct / 100) : null;
+      const idealPrice = (!empty && idealDeductionsPct < 100) ? directCost / (1 - idealDeductionsPct / 100) : null;
+      const premiumPrice = idealPrice === null ? null : idealPrice * 1.25;
 
-      // 4. Deduções variáveis (%)
-      const cardPct = Math.max(0, state.cardFee || 0);
-      const taxPct = Math.max(0, state.taxFee || 0);
-      const marginPct = Math.max(0, state.desiredMargin || 0);
+      const fixedCostUnitIdeal = idealPrice === null ? null : idealPrice * (fixedPct / 100);
+      const varTaxesUnitIdeal = idealPrice === null ? null : idealPrice * ((cardPct + taxPct) / 100);
+      const idealProfitUnit = idealPrice === null ? null : idealPrice - directCost - fixedCostUnitIdeal - varTaxesUnitIdeal;
+      const actualMarginPct = (idealPrice && idealProfitUnit !== null) ? (idealProfitUnit / idealPrice) * 100 : null;
 
-      // Markup divisor para Preço Mínimo (Empate: cobre custo direto + fixo% + taxas% + imposto%)
-      const minDeductions = (fixedPct + cardPct + taxPct) / 100;
-      const minDivisor = Math.max(0.10, 1 - minDeductions);
-      const minPrice = directCost / minDivisor;
+      const curProfitUnit = (curPrice > 0 && fixedPct !== null)
+        ? curPrice - directCost - curPrice * ((fixedPct + cardPct + taxPct) / 100) : null;
+      const curMarginPct = (curPrice > 0 && curProfitUnit !== null) ? (curProfitUnit / curPrice) * 100 : null;
 
-      // Markup divisor para Preço Ideal (cobre tudo + margem desejada)
-      const idealDeductions = (fixedPct + cardPct + taxPct + marginPct) / 100;
-      const idealDivisor = Math.max(0.08, 1 - idealDeductions);
-      const idealPrice = directCost / idealDivisor;
+      const curUnitsToGoal = curPrice > 0 && monthlyGoal > 0 ? Math.ceil(monthlyGoal / curPrice) : null;
+      const idlUnitsToGoal = idealPrice && monthlyGoal > 0 ? Math.ceil(monthlyGoal / idealPrice) : null;
+      const curMonthlyProfit = (curProfitUnit !== null && curUnitsToGoal !== null) ? curProfitUnit * curUnitsToGoal : null;
+      const idlMonthlyProfit = (idealProfitUnit !== null && idlUnitsToGoal !== null) ? idealProfitUnit * idlUnitsToGoal : null;
 
-      // Preço Premium (+25% sobre o Ideal)
-      const premiumPrice = idealPrice * 1.25;
+      const maxDiscountPct = (idealPrice && minPrice !== null) ? Math.max(0, ((idealPrice - minPrice) / idealPrice) * 100) : null;
+      const maxDiscountCurrentPct = (curPrice > 0 && minPrice !== null && curPrice > minPrice)
+        ? ((curPrice - minPrice) / curPrice) * 100 : null;
+      const pixPrice = idealPrice === null ? null : Math.max(minPrice ?? 0, idealPrice * (1 - pixDiscount / 100));
+      const combo2Price = idealPrice === null ? null : idealPrice + Math.max(minPrice ?? 0, idealPrice * (1 - comboDiscount / 100));
 
-      // Valores unitários no Preço Ideal
-      const fixedCostUnitIdeal = idealPrice * (fixedPct / 100);
-      const varTaxesUnitIdeal = idealPrice * ((cardPct + taxPct) / 100);
-      const idealProfitUnit = idealPrice - directCost - fixedCostUnitIdeal - varTaxesUnitIdeal;
+      let status = 'ok';
+      if (empty) status = 'empty';
+      else if (idealPrice === null) status = 'infeasible';
+      else if (fixedPct > 35 || idealDeductionsPct > 85) status = 'strained';
 
-      // Análise do Preço Atual
-      const curPrice = state.currentPrice || 0;
-      const curFixedUnit = curPrice * (fixedPct / 100);
-      const curVarUnit = curPrice * ((cardPct + taxPct) / 100);
-      const curProfitUnit = curPrice - directCost - curFixedUnit - curVarUnit;
-      const curMarginPct = curPrice > 0 ? (curProfitUnit / curPrice) * 100 : 0;
-
-      // Unidades para bater meta e lucro mensal
-      const curUnitsToGoal = curPrice > 0 ? Math.ceil(state.monthlyGoal / curPrice) : 0;
-      const idlUnitsToGoal = idealPrice > 0 ? Math.ceil(state.monthlyGoal / idealPrice) : 0;
-
-      const curMonthlyProfit = curProfitUnit * curUnitsToGoal;
-      const idlMonthlyProfit = idealProfitUnit * idlUnitsToGoal;
-
-      // Negociação segura
-      const maxDiscountPct = idealPrice > 0 ? Math.max(0, ((idealPrice - minPrice) / idealPrice) * 100) : 0;
-      const pixPrice = Math.max(minPrice, idealPrice * 0.95);
-      const combo2Price = idealPrice + Math.max(minPrice, idealPrice * 0.88);
-
-      lastMetrics = {
-        directCost,
-        totalFixedMonthly,
-        fixedPct,
-        minPrice,
-        idealPrice,
-        premiumPrice,
-        idealProfitUnit,
-        curPrice,
-        curProfitUnit,
-        curMarginPct,
-        curUnitsToGoal,
-        idlUnitsToGoal,
-        curMonthlyProfit,
-        idlMonthlyProfit,
-        maxDiscountPct,
-        pixPrice,
-        combo2Price
+      return {
+        status, directCost, totalFixedMonthly, monthlyGoal, curPrice,
+        cardPct, taxPct, marginPct, pixDiscount, comboDiscount,
+        fixedPct, minDeductionsPct, idealDeductionsPct,
+        minPrice, idealPrice, premiumPrice,
+        fixedCostUnitIdeal, varTaxesUnitIdeal, idealProfitUnit, actualMarginPct,
+        curProfitUnit, curMarginPct, curUnitsToGoal, idlUnitsToGoal,
+        curMonthlyProfit, idlMonthlyProfit,
+        maxDiscountPct, maxDiscountCurrentPct, pixPrice, combo2Price
       };
-
-      // Atualiza UI
-      document.getElementById('header-fixed-total').textContent = formatBRL(totalFixedMonthly);
-      document.getElementById('fixed-tab-total').textContent = formatBRL(totalFixedMonthly);
-      document.getElementById('fixed-tab-goal-ref').textContent = formatBRL(state.monthlyGoal);
-
-      document.getElementById('direct-cost-badge').textContent = formatBRL(directCost);
-      document.getElementById('fixed-rate-pct').textContent = fixedPct.toFixed(1) + '%';
-      document.getElementById('fixed-cost-per-unit').textContent = formatBRL(fixedCostUnitIdeal);
-
-      document.getElementById('res-ideal-price').textContent = formatBRL(idealPrice);
-      document.getElementById('res-ideal-profit-unit').textContent = formatBRL(idealProfitUnit);
-      document.getElementById('res-ideal-margin-badge').textContent = marginPct.toFixed(0) + '%';
-      document.getElementById('res-min-price').textContent = formatBRL(minPrice);
-      document.getElementById('res-premium-price').textContent = formatBRL(premiumPrice);
-      document.getElementById('valor-premium-ref').textContent = formatBRL(premiumPrice);
-
-      // Barra de divisão
-      const pDirect = idealPrice > 0 ? (directCost / idealPrice) * 100 : 0;
-      const pFixTax = idealPrice > 0 ? ((fixedCostUnitIdeal + varTaxesUnitIdeal) / idealPrice) * 100 : 0;
-      const pProfit = idealPrice > 0 ? Math.max(0, (idealProfitUnit / idealPrice) * 100) : 0;
-
-      document.getElementById('bar-direct').style.width = pDirect.toFixed(1) + '%';
-      document.getElementById('bar-fixed-tax').style.width = pFixTax.toFixed(1) + '%';
-      document.getElementById('bar-profit').style.width = pProfit.toFixed(1) + '%';
-
-      document.getElementById('pct-direct').textContent = pDirect.toFixed(0) + '%';
-      document.getElementById('pct-fixed-tax').textContent = pFixTax.toFixed(0) + '%';
-      document.getElementById('pct-profit').textContent = pProfit.toFixed(0) + '%';
-
-      // Tabela comparativa
-      document.getElementById('cmp-cur-price').textContent = formatBRL(curPrice);
-      document.getElementById('cmp-idl-price').textContent = formatBRL(idealPrice);
-
-      const curProfitEl = document.getElementById('cmp-cur-profit');
-      curProfitEl.textContent = formatBRL(curProfitUnit);
-      curProfitEl.className = `py-2.5 px-3 text-right font-bold ${curProfitUnit < 0 ? 'text-rose-600' : 'text-slate-800'}`;
-      document.getElementById('cmp-idl-profit').textContent = formatBRL(idealProfitUnit);
-
-      const curMarginEl = document.getElementById('cmp-cur-margin');
-      curMarginEl.textContent = curMarginPct.toFixed(1) + '%';
-      curMarginEl.className = `py-2.5 px-3 text-right font-bold ${curMarginPct < 0 ? 'text-rose-600' : curMarginPct < marginPct ? 'text-amber-600' : 'text-profit-700'}`;
-      document.getElementById('cmp-idl-margin').textContent = marginPct.toFixed(1) + '%';
-
-      document.getElementById('cmp-cur-units').textContent = curUnitsToGoal + ' un.';
-      document.getElementById('cmp-idl-units').textContent = idlUnitsToGoal + ' un.';
-
-      const curMonthEl = document.getElementById('cmp-cur-month-profit');
-      curMonthEl.textContent = formatBRL(curMonthlyProfit);
-      curMonthEl.className = `py-2.5 px-3 text-right font-bold ${curMonthlyProfit < 0 ? 'text-rose-600' : 'text-slate-800'}`;
-      document.getElementById('cmp-idl-month-profit').textContent = formatBRL(idlMonthlyProfit);
-
-      // Negociação
-      document.getElementById('neg-max-disc').textContent = maxDiscountPct.toFixed(0) + '%';
-      document.getElementById('neg-pix-price').textContent = formatBRL(pixPrice);
-      document.getElementById('neg-combo-price').textContent = formatBRL(combo2Price);
-
-      // Diagnóstico Inteligente
-      updateDiagnosis(curPrice, minPrice, idealPrice, curProfitUnit, curMarginPct, marginPct);
     }
 
-    function updateDiagnosis(curPrice, minPrice, idealPrice, curProfitUnit, curMarginPct, targetMargin) {
+    function recalculate() {
+      const directCost = state.ingredients.reduce((acc, item) => acc + (parseFloat(item.value) || 0), 0);
+      const totalFixedMonthly = Object.values(state.fixed).reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+      const m = calculatePricing({
+        directCost, totalFixedMonthly,
+        monthlyGoal: state.monthlyGoal, currentPrice: state.currentPrice,
+        cardFee: state.cardFee, taxFee: state.taxFee, desiredMargin: state.desiredMargin,
+        pixDiscount: state.pixDiscount, comboDiscount: state.comboDiscount
+      });
+      lastMetrics = m;
+
+      document.getElementById('header-fixed-total').textContent = formatBRL(totalFixedMonthly);
+      document.getElementById('fixed-tab-total').textContent = formatBRL(totalFixedMonthly);
+      document.getElementById('fixed-tab-goal-ref').textContent = state.monthlyGoal > 0 ? formatBRL(state.monthlyGoal) : 'não informada';
+      document.getElementById('direct-cost-badge').textContent = formatBRL(directCost);
+      document.getElementById('fixed-rate-pct').textContent = formatPct(m.fixedPct);
+      document.getElementById('fixed-cost-per-unit').textContent = m.fixedCostUnitIdeal === null ? '—' : formatBRL(m.fixedCostUnitIdeal);
+
+      const guidance = document.getElementById('results-guidance');
+      const body = document.getElementById('results-body');
+      if (m.status === 'empty') {
+        const missing = [];
+        if (state.monthlyGoal <= 0) missing.push('a meta de faturamento mensal');
+        if (directCost <= 0) missing.push('pelo menos um custo direto maior que zero');
+        document.getElementById('results-guidance-text').textContent =
+          'Para calcular seu preço, preencha ' + missing.join(' e ') + '. Também confira os custos fixos na aba Custos Fixos. O resultado aparece aqui automaticamente.';
+        guidance.classList.remove('hidden');
+        body.classList.add('hidden');
+        document.getElementById('valor-premium-ref').textContent = '—';
+        return;
+      }
+      guidance.classList.add('hidden');
+      body.classList.remove('hidden');
+
+      // Alerta de cenário inviável ou apertado
+      const alert = document.getElementById('scenario-alert');
+      if (m.status === 'infeasible') {
+        alert.className = 'lg:col-span-2 rounded-2xl p-4 border text-xs leading-relaxed bg-rose-50 border-rose-200 text-rose-950';
+        alert.innerHTML = `<strong class="block text-sm mb-1">Esse cenário não fecha: não existe preço com essa margem.</strong>
+          Seus custos fixos consomem <strong>${formatPct(m.fixedPct)}</strong> da meta, mais ${formatPct(m.cardPct + m.taxPct)} de taxas/imposto e ${formatPct(m.marginPct, 0)} de margem desejada: total de <strong>${formatPct(m.idealDeductionsPct)}</strong> do preço, antes mesmo de pagar o custo direto. Por isso não mostramos um preço ideal falso.<br>
+          <strong>Caminhos:</strong> vender mais (aumentar a meta realista), cortar custo fixo, ou aceitar uma margem menor por enquanto.${m.minPrice !== null ? ` O preço mínimo de empate abaixo ainda é válido se você bater a meta.` : ' Nem o preço de empate existe nesse cenário.'}`;
+        alert.classList.remove('hidden');
+      } else if (m.status === 'strained') {
+        alert.className = 'lg:col-span-2 rounded-2xl p-4 border text-xs leading-relaxed bg-amber-50 border-amber-200 text-amber-950';
+        alert.innerHTML = `<strong class="block text-sm mb-1">Atenção: cenário apertado.</strong>
+          Seus custos fixos consomem <strong>${formatPct(m.fixedPct)}</strong> da meta de faturamento. É por isso que o preço ideal fica alto: cada venda precisa carregar uma fatia grande das contas do mês.
+          <strong>Caminhos para aliviar:</strong> vender mais (meta maior), cortar custo fixo ou reduzir a margem desejada por enquanto.`;
+        alert.classList.remove('hidden');
+      } else {
+        alert.classList.add('hidden');
+        alert.innerHTML = '';
+      }
+
+      document.getElementById('res-ideal-price').textContent = m.idealPrice === null ? 'Inviável' : formatBRL(m.idealPrice);
+      document.getElementById('res-ideal-profit-unit').textContent = m.idealProfitUnit === null ? '—' : formatBRL(m.idealProfitUnit);
+      document.getElementById('res-ideal-margin-badge').textContent = formatPct(m.actualMarginPct, 0);
+      document.getElementById('res-min-price').textContent = m.minPrice === null ? 'Inviável' : formatBRL(m.minPrice);
+      document.getElementById('res-premium-price').textContent = m.premiumPrice === null ? '—' : formatBRL(m.premiumPrice);
+      document.getElementById('valor-premium-ref').textContent = m.premiumPrice === null ? '—' : formatBRL(m.premiumPrice);
+
+      const hasIdeal = m.idealPrice !== null;
+      document.getElementById('composition-card').classList.toggle('hidden', !hasIdeal);
+      document.getElementById('negotiation-card').classList.toggle('hidden', !hasIdeal);
+      document.getElementById('save-history-btn').disabled = !hasIdeal;
+      document.getElementById('share-whatsapp-btn').disabled = !hasIdeal;
+
+      if (hasIdeal) {
+        const pDirect = (directCost / m.idealPrice) * 100;
+        const pFixTax = ((m.fixedCostUnitIdeal + m.varTaxesUnitIdeal) / m.idealPrice) * 100;
+        const pProfit = (m.idealProfitUnit / m.idealPrice) * 100;
+        document.getElementById('bar-direct').style.width = pDirect + '%';
+        document.getElementById('bar-fixed-tax').style.width = pFixTax + '%';
+        document.getElementById('bar-profit').style.width = Math.max(0, pProfit) + '%';
+        document.getElementById('pct-direct').textContent = formatPct(pDirect, 0);
+        document.getElementById('pct-fixed-tax').textContent = formatPct(pFixTax, 0);
+        document.getElementById('pct-profit').textContent = formatPct(pProfit, 0);
+      }
+
+      // Tabela comparativa
+      document.getElementById('cmp-cur-price').textContent = m.curPrice > 0 ? formatBRL(m.curPrice) : '—';
+      document.getElementById('cmp-idl-price').textContent = formatBRL(m.idealPrice);
+      const curProfitEl = document.getElementById('cmp-cur-profit');
+      curProfitEl.textContent = formatBRL(m.curProfitUnit);
+      curProfitEl.className = `py-2.5 px-3 text-right font-bold ${m.curProfitUnit !== null && m.curProfitUnit < 0 ? 'text-rose-600' : 'text-slate-800'}`;
+      document.getElementById('cmp-idl-profit').textContent = formatBRL(m.idealProfitUnit);
+      const curMarginEl = document.getElementById('cmp-cur-margin');
+      curMarginEl.textContent = formatPct(m.curMarginPct);
+      curMarginEl.className = `py-2.5 px-3 text-right font-bold ${m.curMarginPct !== null && m.curMarginPct < 0 ? 'text-rose-600' : m.curMarginPct !== null && m.curMarginPct < m.marginPct ? 'text-amber-600' : 'text-profit-700'}`;
+      document.getElementById('cmp-idl-margin').textContent = formatPct(m.actualMarginPct);
+      document.getElementById('cmp-cur-units').textContent = m.curUnitsToGoal === null ? '—' : m.curUnitsToGoal + ' un.';
+      document.getElementById('cmp-idl-units').textContent = m.idlUnitsToGoal === null ? '—' : m.idlUnitsToGoal + ' un.';
+      const curMonthEl = document.getElementById('cmp-cur-month-profit');
+      curMonthEl.textContent = formatBRL(m.curMonthlyProfit);
+      curMonthEl.className = `py-2.5 px-3 text-right font-bold ${m.curMonthlyProfit !== null && m.curMonthlyProfit < 0 ? 'text-rose-600' : 'text-slate-800'}`;
+      document.getElementById('cmp-idl-month-profit').textContent = formatBRL(m.idlMonthlyProfit);
+
+      // Negociação
+      document.getElementById('neg-max-disc').textContent = formatPct(m.maxDiscountPct);
+      document.getElementById('neg-max-disc-current').textContent = formatPct(m.maxDiscountCurrentPct);
+      document.getElementById('neg-pix-price').textContent = formatBRL(m.pixPrice);
+      document.getElementById('neg-combo-price').textContent = formatBRL(m.combo2Price);
+
+      updateDiagnosis(m);
+    }
+
+    function updateDiagnosis(m) {
       const box = document.getElementById('diagnosis-box');
       const icon = document.getElementById('diagnosis-icon');
       const title = document.getElementById('diagnosis-title');
       const text = document.getElementById('diagnosis-text');
+      const setBox = (cls, iconCls, symbol) => {
+        box.className = 'rounded-2xl p-4 border transition-all lg:col-span-2 ' + cls;
+        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base font-bold ' + iconCls;
+        icon.textContent = symbol;
+      };
 
-      if (curPrice <= 0) {
-        box.className = 'rounded-2xl p-4 border bg-slate-50 border-slate-200 text-slate-700';
-        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-slate-200/70';
-        icon.textContent = '💡';
-        title.textContent = 'Digite o preço que você cobra hoje';
-        text.textContent = `Para cobrir todos os seus custos e ter ${targetMargin}% de lucro líquido, o preço sugerido é ${formatBRL(idealPrice)}.`;
+      if (m.status === 'infeasible') {
+        setBox('bg-rose-50 border-rose-200 text-rose-950', 'bg-rose-200/70', '!');
+        title.textContent = 'Diagnóstico: cenário inviável';
+        text.textContent = 'Com essa meta, esses custos fixos e essa margem, não sobra espaço no preço para pagar o custo direto. Ajuste a meta, os custos fixos ou a margem para a conta fechar.';
         return;
       }
-
-      if (curPrice < minPrice || curProfitUnit < 0) {
-        const loss = Math.abs(curProfitUnit);
-        box.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-950';
-        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-rose-200/70';
-        icon.textContent = '🚨';
-        title.textContent = 'Alerta Vermelho: Você está no prejuízo!';
-        text.textContent = `A ${formatBRL(curPrice)}, você perde ${formatBRL(loss)} a cada venda quando conta taxas e custos fixos. Suba urgente para pelo menos ${formatBRL(minPrice)} (empate) ou ${formatBRL(idealPrice)} (lucro real).`;
-      } else if (curMarginPct < targetMargin - 2) {
-        const diff = idealPrice - curPrice;
-        box.className = 'rounded-2xl p-4 border bg-amber-50 border-amber-200 text-amber-950';
-        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-amber-200/70';
-        icon.textContent = '⚠️';
-        title.textContent = 'Atenção: Margem abaixo da sua meta';
-        text.textContent = `Você não está perdendo dinheiro, mas sua margem real hoje é de ${curMarginPct.toFixed(1)}% (abaixo dos ${targetMargin}% desejados). Ajustar ${formatBRL(diff)} no preço já protege seu caixa.`;
+      if (m.curPrice <= 0) {
+        setBox('bg-slate-50 border-slate-200 text-slate-700', 'bg-slate-200/70', 'i');
+        title.textContent = 'Digite o preço que você cobra hoje';
+        text.textContent = `Para cobrir todos os custos e ter ${formatPct(m.actualMarginPct, 0)} de lucro líquido, o preço sugerido é ${formatBRL(m.idealPrice)}. Informe seu preço atual para comparar.`;
+        return;
+      }
+      if ((m.minPrice !== null && m.curPrice < m.minPrice) || (m.curProfitUnit !== null && m.curProfitUnit < 0)) {
+        setBox('bg-rose-50 border-rose-200 text-rose-950', 'bg-rose-200/70', '!');
+        title.textContent = 'Alerta vermelho: você está no prejuízo';
+        text.textContent = `A ${formatBRL(m.curPrice)}, você perde ${formatBRL(Math.abs(m.curProfitUnit))} a cada venda quando conta taxas e custos fixos (se bater a meta). Suba para pelo menos ${formatBRL(m.minPrice)} (empate) ou ${formatBRL(m.idealPrice)} (lucro líquido de ${formatPct(m.actualMarginPct, 0)}).`;
+      } else if (m.curMarginPct !== null && m.curMarginPct < m.marginPct - 2) {
+        setBox('bg-amber-50 border-amber-200 text-amber-950', 'bg-amber-200/70', '!');
+        title.textContent = 'Atenção: margem abaixo da sua meta';
+        text.textContent = `Você não está perdendo dinheiro, mas sua margem real hoje é de ${formatPct(m.curMarginPct)} (abaixo dos ${formatPct(m.marginPct, 0)} desejados). Ajustar ${formatBRL(m.idealPrice - m.curPrice)} no preço já protege seu caixa.`;
       } else {
-        box.className = 'rounded-2xl p-4 border bg-profit-50 border-profit-100 text-emerald-950';
-        icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base bg-emerald-200/70';
-        icon.textContent = '✅';
-        title.textContent = 'Caixa Blindado: Preço Saudável!';
-        text.textContent = `Seu preço atual de ${formatBRL(curPrice)} paga todos os custos e gera ${formatBRL(curProfitUnit)} livre por venda (${curMarginPct.toFixed(1)}% de margem). Use a aba "Agregar Valor" se quiser buscar o Preço Premium.`;
+        setBox('bg-profit-50 border-profit-100 text-emerald-950', 'bg-emerald-200/70', '✓');
+        title.textContent = 'Caixa Blindado: preço saudável';
+        text.textContent = `Seu preço atual de ${formatBRL(m.curPrice)} paga todos os custos e gera ${formatBRL(m.curProfitUnit)} de lucro líquido por venda (${formatPct(m.curMarginPct)} de margem, batendo a meta). Use a aba "Agregar Valor" se quiser buscar o preço premium sugerido.`;
       }
     }
 
     // ==================== HISTORY & SHARE ====================
+    function loadHistory() {
+      try {
+        const hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return Array.isArray(hist) ? hist : [];
+      } catch (e) { return []; }
+    }
+    function storeHistory(hist) {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist.slice(0, 20))); } catch (e) {}
+    }
+
     function saveHistory() {
-      const name = (state.prodName || 'Produto sem nome').trim();
+      if (!lastMetrics || lastMetrics.idealPrice === null || lastMetrics.idealPrice === undefined) {
+        showToast('Complete o cálculo antes de salvar.', '!');
+        return;
+      }
+      const name = (state.prodName || 'Produto sem nome').trim() || 'Produto sem nome';
       const entry = {
         id: Date.now(),
         name,
         idealPrice: lastMetrics.idealPrice,
         minPrice: lastMetrics.minPrice,
+        premiumPrice: lastMetrics.premiumPrice,
         profitUnit: lastMetrics.idealProfitUnit,
-        date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+        marginPct: lastMetrics.actualMarginPct,
+        date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+        snapshot: JSON.parse(JSON.stringify(state))
       };
-      let hist = [];
-      try {
-        hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      } catch (e) {}
+      const hist = loadHistory();
+      const dupIdx = hist.findIndex(h => (h.name || '').trim().toLowerCase() === name.toLowerCase());
+      const finish = (list) => { storeHistory(list); renderHistory(); showToast('Cálculo salvo no histórico!'); };
+      if (dupIdx >= 0) {
+        showConfirm({
+          title: 'Já existe um cálculo com esse nome',
+          message: `Já há um cálculo salvo chamado "${name}". Quer substituir o antigo ou salvar como um novo item?`,
+          confirmText: 'Salvar como novo',
+          extraText: 'Substituir o antigo',
+          onConfirm: () => { hist.unshift(entry); finish(hist); },
+          onExtra: () => { hist.splice(dupIdx, 1); hist.unshift(entry); finish(hist); }
+        });
+        return;
+      }
       hist.unshift(entry);
-      hist = hist.slice(0, 8);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
-      renderHistory();
-      showToast('Cálculo salvo no histórico!');
+      finish(hist);
     }
 
     function renderHistory() {
-      let hist = [];
-      try {
-        hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      } catch (e) {}
+      const hist = loadHistory();
       const sec = document.getElementById('history-section');
       const list = document.getElementById('history-list');
-      if (!hist.length) {
-        sec.classList.add('hidden');
-        return;
-      }
+      if (!hist.length) { sec.classList.add('hidden'); list.innerHTML = ''; return; }
       sec.classList.remove('hidden');
       list.innerHTML = hist.map(h => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
-          <div class="min-w-0 pr-2">
-            <p class="font-bold text-slate-800 truncate">${escapeHtml(h.name)}</p>
-            <p class="text-[11px] text-slate-400">Salvo em ${h.date} • Lucro: ${formatBRL(h.profitUnit)}</p>
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+          <div class="min-w-0 pr-1">
+            <p class="font-bold text-slate-800 truncate">${escapeHtml(h.name || 'Produto sem nome')}</p>
+            <p class="text-[11px] text-slate-500">Salvo em ${escapeHtml(h.date || '')} • Lucro: ${formatBRL(h.profitUnit)}${h.marginPct !== undefined && h.marginPct !== null ? ' (' + formatPct(h.marginPct) + ')' : ''}</p>
           </div>
           <div class="text-right shrink-0">
-            <span class="block text-[10px] text-slate-400">Ideal</span>
+            <span class="block text-[11px] text-slate-500">Ideal</span>
             <span class="font-extrabold text-brand-800">${formatBRL(h.idealPrice)}</span>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <button type="button" ${h.snapshot ? `onclick="restoreHistory(${h.id})"` : 'disabled title="Registro antigo, sem dados para restaurar"'} class="min-h-[32px] px-2.5 rounded-lg bg-brand-800 text-white text-[11px] font-bold">Restaurar</button>
+            <button type="button" onclick="deleteHistory(${h.id})" class="min-h-[32px] px-2.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-[11px] font-bold">Excluir</button>
           </div>
         </div>
       `).join('');
     }
 
+    function restoreHistory(id) {
+      const entry = loadHistory().find(h => h.id === id);
+      if (!entry || !entry.snapshot) { showToast('Este registro antigo não tem dados para restaurar.', '!'); return; }
+      const doRestore = () => {
+        const keepChecks = state.valueChecks || {};
+        state = normalizeState(JSON.parse(JSON.stringify(entry.snapshot)));
+        if (!entry.snapshot.valueChecks) state.valueChecks = keepChecks;
+        syncInputsFromState();
+        renderIngredients();
+        renderFixedInputs();
+        renderValueStrategies();
+        recalculate();
+        saveState();
+        switchTab('calcular');
+        showToast('Cálculo restaurado!');
+      };
+      if (hasMeaningfulData()) {
+        showConfirm({
+          title: 'Restaurar cálculo salvo?',
+          message: `Isso substitui os dados atuais da calculadora pelos dados de "${entry.name}". Salve o cálculo atual no histórico antes se quiser guardá-lo.`,
+          confirmText: 'Restaurar', onConfirm: doRestore
+        });
+      } else doRestore();
+    }
+
+    function deleteHistory(id) {
+      const entry = loadHistory().find(h => h.id === id);
+      showConfirm({
+        title: 'Excluir cálculo salvo?',
+        message: `Excluir "${entry ? entry.name : 'este cálculo'}" do histórico?`,
+        confirmText: 'Excluir', danger: true,
+        onConfirm: () => {
+          storeHistory(loadHistory().filter(h => h.id !== id));
+          renderHistory();
+          showToast('Cálculo excluído.');
+        }
+      });
+    }
+
     function clearHistory() {
-      localStorage.removeItem(HISTORY_KEY);
-      renderHistory();
-      showToast('Histórico limpo!');
+      if (!loadHistory().length) return;
+      showConfirm({
+        title: 'Limpar todo o histórico?',
+        message: 'Todos os cálculos salvos serão apagados deste aparelho. Exporte o CSV antes se quiser guardar uma cópia.',
+        confirmText: 'Limpar histórico', danger: true,
+        onConfirm: () => {
+          try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+          renderHistory();
+          showToast('Histórico limpo.');
+        }
+      });
+    }
+
+    function exportHistoryCSV() {
+      const hist = loadHistory();
+      if (!hist.length) { showToast('Nenhum cálculo salvo para exportar.', '!'); return; }
+      const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const num = v => (v === null || v === undefined || !isFinite(v)) ? '' : Number(v).toFixed(2).replace('.', ',');
+      const rows = [['Nome', 'Data', 'Preço atual', 'Preço mínimo', 'Preço ideal', 'Preço premium', 'Lucro líquido por unidade', 'Margem real %', 'Meta mensal', 'Custo direto', 'Custos fixos mensais']];
+      hist.forEach(h => {
+        const snap = h.snapshot || {};
+        const direct = Array.isArray(snap.ingredients) ? snap.ingredients.reduce((a, i) => a + (parseFloat(i.value) || 0), 0) : '';
+        const fixedTotal = snap.fixed ? Object.values(snap.fixed).reduce((a, v) => a + (parseFloat(v) || 0), 0) : '';
+        rows.push([h.name || '', h.date || '', num(snap.currentPrice), num(h.minPrice), num(h.idealPrice), num(h.premiumPrice), num(h.profitUnit), num(h.marginPct), num(snap.monthlyGoal), num(direct), num(fixedTotal)]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'caixa-blindado-historico.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV exportado!');
     }
 
     function shareWhatsApp() {
+      if (!lastMetrics || lastMetrics.idealPrice === null || lastMetrics.idealPrice === undefined) {
+        showToast('Complete o cálculo antes de compartilhar.', '!');
+        return;
+      }
       const name = (state.prodName || 'Meu Produto/Serviço').trim();
       const msg = [
-        `🔒 *CAIXA BLINDADO — Resumo de Precificação*`,
-        `📦 *Item:* ${name}`,
-        ``,
-        `• Custo Direto: ${formatBRL(lastMetrics.directCost)}`,
-        `• Preço Mínimo (Empate): ${formatBRL(lastMetrics.minPrice)}`,
-        `• *Preço Ideal Sugerido:* ${formatBRL(lastMetrics.idealPrice)}`,
-        `• Preço Premium: ${formatBRL(lastMetrics.premiumPrice)}`,
-        `• Lucro Líquido por Venda: ${formatBRL(lastMetrics.idealProfitUnit)} (${state.desiredMargin}%)`,
-        `• Meta Mensal: ${lastMetrics.idlUnitsToGoal} vendas = ${formatBRL(lastMetrics.idlMonthlyProfit)} de lucro livre`
+        '*CAIXA BLINDADO — Resumo de Precificação*',
+        `*Item:* ${name}`,
+        '',
+        `• Custo direto: ${formatBRL(lastMetrics.directCost)}`,
+        `• Preço mínimo (empate, batendo a meta): ${formatBRL(lastMetrics.minPrice)}`,
+        `• *Preço ideal sugerido:* ${formatBRL(lastMetrics.idealPrice)}`,
+        `• Preço premium sugerido: ${formatBRL(lastMetrics.premiumPrice)}`,
+        `• Lucro líquido por venda: ${formatBRL(lastMetrics.idealProfitUnit)} (${formatPct(lastMetrics.actualMarginPct)})`,
+        `• Para bater a meta: ${lastMetrics.idlUnitsToGoal} vendas = ${formatBRL(lastMetrics.idlMonthlyProfit)} de lucro líquido no mês`
       ].join('\n');
-
       const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank');
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     // ==================== AI PROMPT GENERATOR ====================
     function generateAIPrompt() {
+      const box = document.getElementById('ai-prompt-box');
       const name = (state.prodName || 'Produto/Serviço não informado').trim();
       const ingList = state.ingredients
         .filter(i => i.name || i.value > 0)
         .map(i => `  - ${i.name || 'Insumo'}: ${formatBRL(i.value)}`)
         .join('\n') || '  - Nenhum insumo detalhado';
 
-      const prompt = `Atue como um Consultor Financeiro e Estrategista de Vendas especializado em pequenos negócios e autônomos no Brasil.
+      if (!lastMetrics || lastMetrics.status === 'empty') {
+        box.value = 'Preencha primeiro a meta de faturamento, os custos fixos e pelo menos um custo direto na aba Calcular. Depois volte aqui: o prompt é montado automaticamente com os seus números.';
+        return;
+      }
+
+      const resultLines = lastMetrics.status === 'infeasible'
+        ? `- Cenário inviável: custos fixos (${formatPct(lastMetrics.fixedPct)} da meta) + taxas/imposto (${formatPct(lastMetrics.cardPct + lastMetrics.taxPct)}) + margem desejada (${formatPct(lastMetrics.marginPct, 0)}) somam ${formatPct(lastMetrics.idealDeductionsPct)} do preço, antes do custo direto. Não existe preço com essa margem nesse cenário.
+- Preço mínimo de empate: ${lastMetrics.minPrice === null ? 'também inviável' : formatBRL(lastMetrics.minPrice)}`
+        : `- Preço mínimo para não ter prejuízo (batendo a meta): ${formatBRL(lastMetrics.minPrice)}
+- Preço ideal com margem real de ${formatPct(lastMetrics.actualMarginPct)}: ${formatBRL(lastMetrics.idealPrice)} (lucro líquido de ${formatBRL(lastMetrics.idealProfitUnit)} por unidade)
+- Preço premium sugerido (ideal + 25%): ${formatBRL(lastMetrics.premiumPrice)}`;
+
+      const prompt = `Atue como um consultor financeiro e estrategista de vendas especializado em pequenos negócios e autônomos no Brasil.
 
 Analise os números reais do meu produto/serviço abaixo:
 - Produto/Serviço: ${name}
 - Meta de faturamento mensal: ${formatBRL(state.monthlyGoal)}
-- Total de custos fixos mensais (incluindo meu salário/pró-labore): ${formatBRL(lastMetrics.totalFixedMonthly)} (${lastMetrics.fixedPct.toFixed(1)}% de rateio)
-- Taxa de maquininha/app: ${state.cardFee}% | Imposto/MEI: ${state.taxFee}%
+- Total de custos fixos mensais (incluindo meu salário/pró-labore): ${formatBRL(lastMetrics.totalFixedMonthly)} (${formatPct(lastMetrics.fixedPct)} de rateio sobre a meta)
+- Taxa de maquininha/app: ${formatPct(state.cardFee)} | Imposto: ${formatPct(state.taxFee)}
 - Custos diretos por unidade (${formatBRL(lastMetrics.directCost)}):
 ${ingList}
 
 Resultados calculados:
-- Preço que cobro hoje: ${formatBRL(state.currentPrice)} (Margem real atual: ${lastMetrics.curMarginPct.toFixed(1)}%)
-- Preço Mínimo para não ter prejuízo: ${formatBRL(lastMetrics.minPrice)}
-- Preço Ideal para atingir ${state.desiredMargin}% de lucro líquido: ${formatBRL(lastMetrics.idealPrice)} (Lucro de ${formatBRL(lastMetrics.idealProfitUnit)} por unidade)
-- Preço Premium sugerido: ${formatBRL(lastMetrics.premiumPrice)}
+- Preço que cobro hoje: ${state.currentPrice > 0 ? formatBRL(state.currentPrice) : 'ainda não vendo'} (margem real atual: ${formatPct(lastMetrics.curMarginPct)})
+${resultLines}
 
 Com base exatamente nesses números, me entregue em linguagem simples e direta:
 1. Um diagnóstico sincero sobre a saúde financeira desse preço.
-2. 3 ideias práticas e baratas para agregar valor ao meu produto e conseguir cobrar o Preço Premium (${formatBRL(lastMetrics.premiumPrice)}) sem depender de desconto.
+2. 3 ideias práticas e baratas para agregar valor ao meu produto e conseguir cobrar um preço maior sem depender de desconto.
 3. 2 sugestões de combos ou kits lucrativos usando esse item para aumentar meu ticket médio.
 4. Um script curto e educado de WhatsApp para eu responder quando um cliente pedir desconto, defendendo meu valor sem perder a venda.`;
 
-      document.getElementById('ai-prompt-box').value = prompt;
+      box.value = prompt;
     }
 
     function copyAIPrompt() {
@@ -1210,10 +1657,10 @@ Com base exatamente nesses números, me entregue em linguagem simples e direta:
       try {
         document.execCommand('copy');
         const btnText = document.getElementById('copy-btn-text');
-        btnText.textContent = 'Copiado! Agora cole na IA';
-        showToast('Comando copiado com sucesso!');
+        btnText.textContent = 'Copiado! Agora cole no ChatGPT ou Gemini';
+        showToast('Prompt copiado!');
         setTimeout(() => {
-          btnText.textContent = 'Copiar Comando Completo';
+          btnText.textContent = 'Copiar Prompt Completo';
         }, 2500);
       } catch (err) {
         showToast('Selecione o texto acima e copie', '⚠️');
@@ -1229,6 +1676,10 @@ Com base exatamente nesses números, me entregue em linguagem simples e direta:
       recalculate();
       renderHistory();
       generateAIPrompt();
+      maybeShowIntro();
+      let lastTab = 'calcular';
+      try { lastTab = localStorage.getItem(TAB_KEY) || 'calcular'; } catch (e) {}
+      if (['calcular', 'custos', 'valor', 'ia'].includes(lastTab) && lastTab !== 'calcular') switchTab(lastTab);
     });
   </script>
 </body>
