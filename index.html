@@ -295,13 +295,13 @@
           <span class="text-[11px] font-medium text-slate-500">Atualizado em tempo real</span>
         </div>
 
-        <div id="results-guidance" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center space-y-2">
+        <div id="results-guidance" class="bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center space-y-2">
           <h3 class="text-sm font-extrabold text-brand-900">Falta pouco para ver seu preço</h3>
           <p id="results-guidance-text" class="text-xs text-slate-600 leading-relaxed">Preencha a meta de faturamento e pelo menos um custo direto maior que zero. O resultado aparece aqui automaticamente.</p>
           <button type="button" onclick="switchTab('custos')" class="min-h-[42px] px-4 rounded-xl bg-brand-800 text-white text-xs font-bold">Preencher custos fixos</button>
         </div>
 
-        <div id="results-body" class="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+        <div id="results-body" style="display:none" class="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
         <div id="scenario-alert" class="hidden lg:col-span-2 rounded-2xl p-4 border text-xs leading-relaxed"></div>
 
         <!-- 3 Cartões de Preço -->
@@ -1320,12 +1320,12 @@
         document.getElementById('results-guidance-text').textContent =
           'Para calcular seu preço, preencha ' + missing.join(' e ') + '. Também confira os custos fixos na aba Custos Fixos. O resultado aparece aqui automaticamente.';
         guidance.classList.remove('hidden');
-        body.classList.add('hidden');
+        body.style.display = 'none';
         document.getElementById('valor-premium-ref').textContent = '—';
         return;
       }
       guidance.classList.add('hidden');
-      body.classList.remove('hidden');
+      body.style.display = '';
 
       // Alerta de cenário inviável ou apertado
       const alert = document.getElementById('scenario-alert');
